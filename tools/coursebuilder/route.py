@@ -206,6 +206,7 @@ FULL, LANE_ONLY, HIDDEN = 0, 1, 2  # the whole road; one lane of a road ridden b
 SHARE_NEAR = 15.0  # metres: two passes this close, heading the same way or opposite ways, are on the same road
 SHARE_APART = 250.0  # metres along the route: points nearer than this are the same pass, not a second one
 SHARE_RUN = 60.0  # metres: shorter shared stretches are crossings or junctions, not shared road
+SPUR = 250.0  # metres: out-and-back detours this long in all (125 m each way) are dropped, as on a plain loop
 RAMP = 40.0  # metres over which a second pass moves onto the first, and a road splits into lanes
 
 
@@ -247,7 +248,9 @@ def make_shared(points, step=STEP):
     lane beside it, less as it moves across; (-1, 0) for none), and which points the road line must keep (turning
     circle and changes of kind, so the curve follows them). A repeat at weight 1 lies exactly on the point it names.
     """
-    points = drop_repeats(points)
+    # short dead ends ridden in and out (a detour, GPS wandering at a stop) go: their legs would be taken for a road
+    # ridden both ways
+    points = drop_repeats(remove_spurs(drop_repeats(points), look=SPUR))
     if len(points) < 3:
         raise BuildError("the route has fewer than three distinct points")
     gap = math.dist(points[0], points[-1])
