@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "id": "brookland-to-hains-point",
+  "name": "Brookland to Hains Point",
+  "shortName": "Hains Point ride",
+  "description": "Down the Metropolitan Branch Trail and through the city to East Potomac Park, three laps of Hains Point, and back the same way.",
+  "kind": "survey",
+  "loop": true,
+  "start": 0,
+  "origin": {
+    "crs": "EPSG:26918",
+    "x": 325330,
+    "y": 4306710
+  },
+  "terrain": {
+    "file": "terrain.bin",
+    "size": 9200,
+    "cells": 920,
+    "min": -6.1236677169799805,
+    "max": 109.26079559326172
+  },
+  "road": "road.json",
+  "imagery": {
+    "file": "ground.jpg",
+    "size": 4096
+  },
+  "scenery": {
+    "file": "scenery.json",
+    "style": "plain",
+    "options": {
+      "buildings": true
+    }
+  },
+  "credits": [
+    {
+      "text": "Heights: USGS 3DEP 1 m DEM, public domain.",
+      "licence": "Public domain",
+      "url": "https://www.usgs.gov/3d-elevation-program"
+    },
+    {
+      "text": "Route: the author's own ride, on roads © OpenStreetMap contributors.",
+      "licence": "ODbL-1.0"
+    },
+    {
+      "text": "Ground from above: USDA NAIP 2021–2025, public domain.",
+      "licence": "Public domain",
+      "url": "https://naip-usdaonline.hub.arcgis.com/"
+    },
+    {
+      "text": "Buildings, woods and hedges © OpenStreetMap contributors.",
+      "licence": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright"
+    }
+  ]
+}
