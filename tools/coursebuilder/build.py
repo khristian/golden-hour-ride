@@ -274,7 +274,12 @@ def build(o, log=print):
         if wet:
             scenery["water"] = water
             log(f"scenery: water over {wet * (frame.size / frame.cells) ** 2 / 1e6:.2f} km²")
+        golf, fairway, greens = osm.golf(frame, road_xz, o.cache_dir)
         credits.append(dict(osm.CREDIT))
+        if greens:
+            scenery["golf"], scenery["fairway"] = golf, fairway
+            credits[-1]["text"] = osm.GOLF_CREDIT
+            log(f"scenery: golf courses over {greens * (frame.size / frame.cells) ** 2 / 1e6:.2f} km²")
     if scenery is not None or o.scenery_style != "plain" or options:
         course["scenery"] = {
             **({"file": "scenery.json"} if scenery is not None else {}),

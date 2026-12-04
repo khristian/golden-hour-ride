@@ -60,7 +60,9 @@ if (course.kind === 'survey') {
   for (let i = 0; i < h.length; i++) h[i] = t.min + (dv.getUint16(i * 2, true) / 65535) * (t.max - t.min);
   const bits = (b64) => Uint8Array.from(atob(b64 ?? ''), (c) => c.charCodeAt(0)),
     wb = bits(scenery.woods),
-    hb = bits(scenery.water);
+    hb = bits(scenery.water),
+    gb = bits(scenery.golf),
+    fb = bits(scenery.fairway);
   // one bit per terrain grid point (the nearest to x, z), as in scenery.json
   const bit = (b, x, z) => {
     const ix = Math.round((x + t.size / 2) / (t.size / g)),
@@ -81,6 +83,10 @@ if (course.kind === 'survey') {
     wood: (x, z) => bit(wb, x, z),
     water: (x, z) => bit(hb, x, z),
     hasWater: hb.length > 0,
+    // a golf course? its fairways, greens and tees (mown short)?
+    golf: (x, z) => bit(gb, x, z),
+    fairway: (x, z) => bit(fb, x, z),
+    hasGolf: gb.length > 0,
   };
 }
 $('credit').textContent = course.credits.map((c) => c.text).join(' ');

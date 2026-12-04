@@ -25,6 +25,9 @@ CREDIT = {
     "licence": "ODbL-1.0",
     "url": "https://www.openstreetmap.org/copyright",
 }
+GOLF_CREDIT = (
+    "Buildings, woods, hedges and golf courses © OpenStreetMap contributors."  # the credit, on a course with golf
+)
 
 TALL = 20  # metres: buildings this tall are kept however far from the road, as they show over the horizon
 MAX_BUILDING = 200  # metres: longer footprints are usually a site, a terrace or a mapping error, not one block
@@ -280,6 +283,13 @@ def rings(ways):
 def water_mask(elements, frame, road_xz):
     """Lakes, rivers and reservoirs as one bit per terrain grid point, base64-encoded, and how many points are water.
     Islands (a multipolygon's inner rings) are left dry, and so is the road and WATER_CLEAR metres either side."""
+    return area_mask(elements, frame, road_xz, _is_water, WATER_CLEAR)
+
+
+def area_mask(elements, frame, road_xz, wanted, clear):
+    """The ways and multipolygons whose tags `wanted` accepts, as one bit per terrain grid point, base64-encoded
+    ("" if none), and how many points are set. Inner rings are left out, and so is the road and `clear` metres
+    either side."""
     to_xy = frame.lonlat()
 
     def local(p):
@@ -290,7 +300,7 @@ def water_mask(elements, frame, road_xz):
 
     fills, holes = [], []
     for e in elements:
-        if not _is_water(e.get("tags", {})):
+        if not wanted(e.get("tags", {})):
             continue
         if e["type"] == "way" and len(e.get("geometry") or []) >= 4:
             g = key(e["geometry"])
@@ -302,7 +312,7 @@ def water_mask(elements, frame, road_xz):
                 parts = [key(m["geometry"]) for m in members if (m.get("role") or "outer") == role]
                 out.extend([local(p) for p in r] for r in rings(parts))
     mask = _mask(frame, fills, holes)
-    _clear_road(mask, frame, road_xz, WATER_CLEAR)
+    _clear_road(mask, frame, road_xz, clear)
     n = sum(mask)
     return (_encode(mask) if n else ""), n
 
@@ -334,6 +344,43 @@ def water(frame, road_xz, cache_dir):
     west, south, east, north = frame.bounds_lonlat()
     data = fetch(water_query(south, west, north, east), cache_dir)
     return water_mask(data.get("elements", []), frame, road_xz)
+
+
+# --- Golf courses
+
+
+GOLF_CLEAR = 6.0  # metres: the road and its verges stay as they are where it runs through a golf course
+FAIRWAY = {"fairway", "green", "tee", "driving_range"}  # mown short and striped; the rest of a course is light rough
+
+
+def golf_query(south, west, north, east):
+    box = f"({south:.6f},{west:.6f},{north:.6f},{east:.6f})"
+    return f"""[out:json][timeout:180];
+(
+  way["leisure"="golf_course"]{box};
+  relation["leisure"="golf_course"]{box};
+  way["golf"~"^(fairway|green|tee|driving_range)$"]{box};
+);
+out geom;"""
+
+
+def _is_golf(tags):
+    return tags.get("leisure") == "golf_course" or tags.get("golf") in FAIRWAY
+
+
+def _is_fairway(tags):
+    return tags.get("golf") in FAIRWAY
+
+
+def golf(frame, road_xz, cache_dir):
+    """Fetch the OpenStreetMap golf courses in a course's terrain square: the mask of the courses (with their
+    fairways, greens, tees and driving ranges), the mask of those fairways and the rest alone, and how many grid
+    points are golf. Masks are "" where there is none. A query of its own, so other scenery's cache is unchanged."""
+    west, south, east, north = frame.bounds_lonlat()
+    elements = fetch(golf_query(south, west, north, east), cache_dir).get("elements", [])
+    course, n = area_mask(elements, frame, road_xz, _is_golf, GOLF_CLEAR)
+    fairway, _ = area_mask(elements, frame, road_xz, _is_fairway, GOLF_CLEAR)
+    return course, fairway, n
 
 
 def bridge_query(south, west, north, east):

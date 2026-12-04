@@ -23,7 +23,10 @@ const rnd = makeRandom('meadow');
       [
         H[k],
         nr ? Math.min(nr.d, 100) : 100,
-        real?.hasWater && real.water(tPos[k * 3], tPos[k * 3 + 2]) ? 1 : Math.max(mix[k * 2], mix[k * 2 + 1]), // no grass on water
+        (real?.hasWater && real.water(tPos[k * 3], tPos[k * 3 + 2])) ||
+        (real?.hasGolf && real.golf(tPos[k * 3], tPos[k * 3 + 2]))
+          ? 1
+          : Math.max(mix[k * 2], mix[k * 2 + 1]), // no meadow on water, or on a golf course (mown)
         smooth(0.3, 0.7, fbm(tPos[k * 3] / 45, tPos[k * 3 + 2] / 45, 3)),
       ],
       k * 4,

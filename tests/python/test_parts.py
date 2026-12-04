@@ -9,7 +9,7 @@ import pytest
 from conftest import UTM, square_route, write_gpx
 from pyproj import CRS, Transformer
 
-from tools.coursebuilder import BuildError
+from tools.coursebuilder import BuildError, osm
 from tools.coursebuilder.__main__ import _metres
 from tools.coursebuilder.course import dumps
 from tools.coursebuilder.frame import Frame, choose_crs, crs_name
@@ -197,6 +197,39 @@ def test_water_mask():
     bits = base64.b64decode(mask)
     assert not wet(0, 0) and not wet(0, 5) and wet(0, 20) and wet(0, -20)
     assert water_mask([], frame, road) == ("", 0)
+
+
+def test_golf_masks(monkeypatch):
+    """A golf course is one mask, its fairways, greens, tees and driving ranges another; bunkers and the rest of the
+    course are rough, and the road through it stays clear."""
+    frame = Frame(CRS.from_user_input(UTM), 500_000, 5_700_000, 1000)
+    to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
+
+    def way(tags, x0, z0, x1, z1):
+        corners = [(x0, z0), (x1, z0), (x1, z1), (x0, z1), (x0, z0)]
+        geom = [dict(zip(("lon", "lat"), to_ll.transform(500_000 + x, 5_700_000 - z))) for x, z in corners]
+        return {"type": "way", "tags": tags, "geometry": geom}
+
+    elements = [
+        way({"leisure": "golf_course", "name": "Links"}, -300, -300, 300, 100),  # the road runs through it at z = 0
+        way({"golf": "fairway"}, -200, -250, 200, -150),
+        way({"golf": "green"}, 220, -250, 260, -210),
+        way({"golf": "bunker"}, -100, -100, -60, -60),
+    ]
+    monkeypatch.setattr(osm, "fetch", lambda q, cache_dir: {"elements": elements})
+    road = [(x, 0.0) for x in range(-500, 501, 10)]
+    course, fairway, n = osm.golf(frame, road, "unused")
+    assert n == pytest.approx(61 * 41 - 61 * 1, rel=0.05)  # the course, less the road's row
+    c, f = base64.b64decode(course), base64.b64decode(fairway)
+
+    def on(bits, x, z):
+        i = round((z + 500) / 10) * 101 + round((x + 500) / 10)
+        return bool(bits[i >> 3] >> (i & 7) & 1)
+
+    assert on(c, 0, -50) and on(c, 0, -200) and not on(c, 0, 0) and not on(c, 0, -350)  # the course; the road; outside
+    assert on(f, 0, -200) and on(f, 240, -230) and not on(f, 0, -50) and not on(f, -80, -80)  # fairway, green; rough
+    monkeypatch.setattr(osm, "fetch", lambda q, cache_dir: {"elements": []})
+    assert osm.golf(frame, road, "unused") == ("", "", 0)
 
 
 # --- JSON layout

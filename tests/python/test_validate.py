@@ -64,3 +64,6 @@ def test_folder_problems_are_reported(tmp_path):
     (folder / "road.json").write_text("[[0, 1, 0, 1], [10, 1, 0, 2], [10, 1, 10, 0], [0, 1, 9, 1]]")
     (folder / "scenery.json").write_text('{"water": "AAAA"}')
     assert "scenery.json: water must be" in " ".join(validate_folder(folder))
+    (folder / "scenery.json").write_text('{"golf": "AAAA", "fairway": 3}')
+    assert "scenery.json: golf must be" in " ".join(validate_folder(folder))
+    assert "scenery.json: fairway must be" in " ".join(validate_folder(folder))

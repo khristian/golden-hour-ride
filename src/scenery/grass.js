@@ -81,7 +81,8 @@ export const chunks = [];
         z = P[i].z + R[i].z * side * d + T[i].z * j;
       let y = meshH(x, z);
       if (d < hw + 3.3) y = Math.max(y, P[i].y + T[i].y * j - (0.72 * (d - hw)) / 3.3);
-      const tall = 0.28 + rnd() * 0.5 + (d > 5 ? rnd() * 0.25 : 0);
+      const mown = real?.hasGolf && real.golf(x, z), // a golf course: short grass by the road
+        tall = (0.28 + rnd() * 0.5 + (d > 5 ? rnd() * 0.25 : 0)) * (mown ? 0.3 : 1);
       ps.set(x, y - 0.03, z);
       q.setFromAxisAngle(up, rnd() * 6.283);
       sc.set(0.5 + rnd() * 0.5, tall, 0.5 + rnd() * 0.5);
