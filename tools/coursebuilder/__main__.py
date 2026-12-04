@@ -20,6 +20,16 @@ def _latlon(text):
     return lat, lon
 
 
+def _ends(text):
+    try:
+        lat0, lon0, lat1, lon1 = (float(v) for v in text.split(","))
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"expected LAT,LON,LAT,LON (the two ends) such as 38.9216,-76.9963,38.9208,-76.9968, not {text!r}"
+        ) from None
+    return (lat0, lon0), (lat1, lon1)
+
+
 def _metres(text):
     """A distance or height: whole numbers stay whole, so course.json says 850, not 850.0."""
     v = float(text)
@@ -81,6 +91,16 @@ def parser():
         default=[],
         metavar="LAT,LON",
         help="smoke rises from the steepest ground near here, such as a quarry (repeatable)",
+    )
+    b.add_argument(
+        "--bridge",
+        dest="bridges",
+        type=_ends,
+        action="append",
+        default=[],
+        metavar="LAT,LON,LAT,LON",
+        help="the road crosses a bridge between these two points, along the route: draw it straight across, where "
+        "OpenStreetMap has no bridge there or one too far from the route's line (repeatable)",
     )
     b.add_argument(
         "--buildings",
