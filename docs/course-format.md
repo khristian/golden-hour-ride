@@ -101,6 +101,16 @@ The road's centre line: `[[x, y, z], ...]` in local metres, one point about ever
 
 At least 4 points; every point must be inside the terrain square.
 
+**Shared roads.** A course built with `--shared-roads` rides some roads more than once: out and back along the same road, or laps. Each point then has a fourth number, `[x, y, z, kind]`, saying what to draw there:
+
+| `kind` | The line there                                                                                                    |
+| ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `0`    | runs down the middle of a two-lane road, as on any course; the rider keeps to the right-hand lane                 |
+| `1`    | runs down the right-hand lane of a road ridden both ways: only that lane is drawn, the other pass draws the other |
+| `2`    | rides a road again (a second lap): nothing is drawn, the first pass has drawn it                                  |
+
+The builder puts a later pass exactly onto the first (`2`) or 3.5 m to its left (`1`), at the first pass's heights, easing across over about 40 m. Where the loop closes with a U-turn there is a turning circle, a ring of road round an island. Courses with shared roads keep to the right.
+
 ## Scenery
 
 `scenery.style` chooses how the course is dressed:

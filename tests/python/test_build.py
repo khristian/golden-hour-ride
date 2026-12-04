@@ -223,3 +223,64 @@ def test_sparse_gpx_gets_a_warning(options, tmp_path):
     logged.clear()
     build(options(), log=logged.append)
     assert not any(line.startswith("warning") for line in logged)
+
+
+def _out_and_back(e=E0, n=N0, length=500.0, step=10.0):
+    """An L-shaped road: 300 m east, then north, and back the same way."""
+    out = [(e - 250 + x, n - 150) for x in np.arange(0, 300, step)]
+    out += [(e + 50, n - 150 + y) for y in np.arange(0, length - 300 + step, step)]
+    return out + out[-2::-1]
+
+
+def test_out_and_back(options, tmp_path):
+    write_dtm(tmp_path / "dtm" / "plane.tif", UTM, WEST, NORTH, 2, SPAN // 2, SPAN // 2)
+    route = write_gpx(tmp_path / "oab.gpx", _out_and_back())
+    with pytest.raises(BuildError, match="--shared-roads"):  # as a plain loop it would draw the road on itself
+        build(options(route=str(route)), log=lambda *_: None)
+    result = build(options(route=str(route), shared_roads=True), log=lambda *_: None)
+    course, road, terrain = read_course(options().courses_dir)
+    line = result["line"]
+    loop = sum(np.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(line, line[1:] + line[:1]))
+    assert 1000 < loop < 1120  # twice the 500 m road, plus two turning circles
+    assert {p[3] for p in road} == {1}  # one lane each way, and round the turning circles (a ring round an island)
+    # out along the south side in the right-hand lane (south of the road), back in the other, 3.5 m apart
+    xs = [(x, z) for x, _, z, _ in road if abs(x - (E0 - 100 - course["origin"]["x"])) < 8]
+    assert len(xs) >= 2 and abs(abs(xs[0][1] - xs[-1][1]) - 3.5) < 0.3
+    check_against_plane(course, [p[:3] for p in road], terrain, road_tol=0.3, terrain_tol=0.01)
+    command = json.loads((Path(options().courses_dir) / "test-loop" / "build.json").read_text())["command"]
+    assert "--shared-roads" in command
+
+
+def test_shared_roads_on_a_plain_loop_change_nothing(options, tmp_path):
+    write_dtm(tmp_path / "dtm" / "plane.tif", UTM, WEST, NORTH, 2, SPAN // 2, SPAN // 2)
+    build(options(shared_roads=True), log=lambda *_: None)
+    course, road, terrain = read_course(options().courses_dir)
+    assert {p[3] for p in road} == {0}
+    check_against_plane(course, [p[:3] for p in road], terrain, road_tol=0.3, terrain_tol=0.01)
+
+
+def test_two_laps_draw_the_road_once(options, tmp_path):
+    write_dtm(tmp_path / "dtm" / "plane.tif", UTM, WEST, NORTH, 2, SPAN // 2, SPAN // 2)
+    lap = square_route()
+    wobble = [(x + 3, y - 2) for x, y in lap]  # the second lap a few metres off, as GPS is
+    route = write_gpx(tmp_path / "laps.gpx", lap[:-1] + wobble)
+    build(options(route=str(route), shared_roads=True), log=lambda *_: None)
+    _, road, _ = read_course(options().courses_dir)
+    kinds = [p[3] for p in road]
+    assert kinds.count(2) > len(road) * 0.35  # most of the second lap isn't drawn again
+    hidden = [p for p in road if p[3] == 2]
+    first = [q for q in road if q[3] == 0]
+    exact = 0
+    for x, y, z, _ in hidden:  # each repeat lies on the first lap (exactly, but where it eases onto it), at its height
+        exact += min(np.hypot(x - q[0], z - q[2]) for q in first) < 1e-6
+        d, h = min(_to_segment((x, z), a, b) for a, b in zip(first, first[1:] + first[:1]))
+        assert d < 2 and abs(y - h) < 0.05
+    assert exact > len(hidden) * 0.9
+
+
+def _to_segment(p, a, b):
+    """Distance across from p to the segment a-b (road points [x, y, z, ...]), and the height there."""
+    ax, az, bx, bz = a[0], a[2], b[0], b[2]
+    L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1
+    t = min(1, max(0, ((p[0] - ax) * (bx - ax) + (p[1] - az) * (bz - az)) / L2))
+    return np.hypot(p[0] - ax - t * (bx - ax), p[1] - az - t * (bz - az)), a[1] + t * (b[1] - a[1])

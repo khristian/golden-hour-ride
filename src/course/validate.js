@@ -97,8 +97,10 @@ export function validateTerrain(c, byteLength) {
 export function validateRoad(c, road) {
   if (!Array.isArray(road) || road.length < 4) return [`${c.road} must list at least 4 points`];
   const half = c.terrain.size / 2;
-  const i = road.findIndex((p) => !isPoint(p, 3));
-  if (i >= 0) return [`${c.road}: point ${i} must be [x, y, z] in metres`];
+  // [x, y, z], or [x, y, z, kind] on a course with shared roads: 0 the whole road, 1 one lane of a road ridden both
+  // ways, 2 a repeat of road already drawn
+  const i = road.findIndex((p) => !(isPoint(p, 3) || (isPoint(p, 4) && [0, 1, 2].includes(p[3]))));
+  if (i >= 0) return [`${c.road}: point ${i} must be [x, y, z] in metres, or [x, y, z, kind] with kind 0, 1 or 2`];
   const out = road.findIndex(([x, , z]) => Math.abs(x) > half || Math.abs(z) > half);
   return out >= 0 ? [`${c.road}: point ${out} is outside the terrain`] : [];
 }

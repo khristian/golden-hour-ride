@@ -74,6 +74,16 @@ test('road points must be [x, y, z] inside the terrain', () => {
   assert.match(validateRoad(survey(), sq.slice(0, 3)).join(), /at least 4/);
   assert.match(validateRoad(survey(), [...sq, [0, 1]]).join(), /point 4/);
   assert.match(validateRoad(survey(), [...sq, [600, 1, 0]]).join(), /outside/);
+  // shared roads: a fourth number, what the point is (0 whole road, 1 one lane, 2 not drawn)
+  assert.deepEqual(
+    validateRoad(
+      survey(),
+      sq.map((p, i) => [...p, i % 3]),
+    ),
+    [],
+  );
+  assert.match(validateRoad(survey(), [...sq, [0, 1, 0, 3]]).join(), /point 4/);
+  assert.match(validateRoad(survey(), [...sq, [600, 1, 0, 1]]).join(), /outside/);
 });
 
 test('scenery entries and the woodland and water masks are checked', () => {
