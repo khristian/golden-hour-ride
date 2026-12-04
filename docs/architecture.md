@@ -25,7 +25,7 @@ If a course is broken, `course.js` puts the reason in place of the loading messa
 
 | Module               | What it does                                                                                                                                       |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `options.js`         | Reads the address bar once: `?course`, `?theme`, `?scenery`, `?hills`, and the test options.                                                       |
+| `options.js`         | Reads the address bar once: `?course`, `?theme`, `?scenery`, `?hills`, `?quality`, `?units`, and the test options.                                 |
 | `course/course.js`   | Loads and validates the course; exports `course` (its course.json), `courses` (the index), `real` (survey data, or `null` for the valley), `XMAS`. |
 | `course/validate.js` | The format checks (no DOM, so the unit tests use it too).                                                                                          |
 | `course/road.js`     | The road as a smooth closed curve: `at(s)` gives position and direction `s` metres along; `nearRoad(x, z)` how far a point is from it.             |
@@ -33,6 +33,7 @@ If a course is broken, `course.js` puts the reason in place of the loading messa
 | `scenery/*`          | Road surface, verge grass (built in patches near the rider), meadow, trees, hedges and walls, sheep and stooks, chalets and lights, clouds, smoke. |
 | `render/*`           | Renderer and camera, textures, sky and sun, post-processing (bloom, light shafts, lens), and the quality levels.                                   |
 | `weather.js`         | The weathers and the change from one to another.                                                                                                   |
+| `units.js`           | Metric or imperial for what is shown: speed, distance and height in either, and the rider's choice. Pure, unit-tested.                             |
 | `physics.js`         | Speed from power and gradient. Pure: no DOM, no Three.js, unit-tested.                                                                             |
 | `devices/ftms.js`    | Smart trainer messages (Bluetooth FTMS). Pure, unit-tested.                                                                                        |
 | `devices/trainer.js` | The Bluetooth connection: power in, gradient out, reconnects.                                                                                      |

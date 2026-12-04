@@ -27,6 +27,7 @@ import './physics.js';
 import './state.js';
 import './ui/controls.js';
 import './ui/quality-control.js';
+import './ui/units-control.js';
 import './devices/ftms.js';
 import './devices/trainer.js';
 import './ui/ride-log.js';

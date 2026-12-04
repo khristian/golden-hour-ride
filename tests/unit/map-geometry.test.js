@@ -46,4 +46,5 @@ test('where on the loop, from the beginning, whatever the start', () => {
   assert.equal(whereOnLoop(17410, 41020), '17.4 of 41.0 km');
   assert.equal(whereOnLoop(41020 + 500, 41020), '0.5 of 41.0 km');
   assert.equal(whereOnLoop(-250, 3300), '3.0 of 3.3 km');
+  assert.equal(whereOnLoop(17410, 41020, false), '10.8 of 25.5 mi');
 });

@@ -3,6 +3,7 @@
 import { $ } from '../util/dom.js';
 import { LEN, N, P, at, mkPose } from '../course/road.js';
 import { fit, profile, thin, whereOnLoop } from './map-geometry.js';
+import { height, labels, onUnits, units } from '../units.js';
 
 const W = 200,
   MAP_H = 130,
@@ -16,9 +17,10 @@ const box = $('map'),
   btn = $('mapbtn'),
   label = document.createElement('div');
 label.className = 'where';
+const DPR = Math.min(devicePixelRatio || 1, 2);
 const canvas = (cls) => {
   const c = document.createElement('canvas'),
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    dpr = DPR;
   c.className = cls;
   c.width = W * dpr;
   c.height = H * dpr;
@@ -50,7 +52,9 @@ const prof = profile(
   6,
 );
 
-{
+// drawn once, and again if the units change (the profile's height labels)
+function drawBase() {
+  bg.clearRect(0, 0, W, H);
   // the loop: a light line on a dark edge, so it shows on any sky
   bg.lineJoin = bg.lineCap = 'round';
   const path = () => {
@@ -86,9 +90,9 @@ const prof = profile(
   bg.fillStyle = 'rgba(255,255,255,0.7)';
   bg.font = '9px system-ui, sans-serif';
   bg.textBaseline = 'top';
-  bg.fillText(`${Math.round(prof.hi)} m`, 0, 3);
+  bg.fillText(`${Math.round(height(prof.hi))} ${labels().height}`, 0, 3);
   bg.textBaseline = 'bottom';
-  bg.fillText(`${Math.round(prof.lo)} m`, 0, PROF_H - 3);
+  bg.fillText(`${Math.round(height(prof.lo))} ${labels().height}`, 0, PROF_H - 3);
   bg.translate(LX, 0);
   bg.beginPath();
   bg.moveTo(0, PROF_H);
@@ -103,6 +107,10 @@ const prof = profile(
   bg.lineWidth = 1.2;
   bg.stroke();
   bg.setTransform(1, 0, 0, 1, 0, 0);
+}
+{
+  bg.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawBase();
 }
 
 const pose = mkPose();
@@ -133,9 +141,15 @@ export function updateMap(s) {
   og.fillStyle = 'rgba(232,50,42,0.75)';
   og.fillRect(px - 0.75, MAP_H, 1.5, PROF_H);
   dot(px, MAP_H + hy, 3.5);
-  const text = whereOnLoop(s, LEN);
+  const text = whereOnLoop(s, LEN, units.metric);
   if (text !== lastText) label.textContent = lastText = text;
 }
+
+onUnits(() => {
+  bg.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawBase();
+  lastS = NaN; // and the distance, straight away
+});
 
 // The Map button and the M key turn it off and on.
 const show = (on) => {

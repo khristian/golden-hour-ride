@@ -18,9 +18,9 @@
     <canvas id="c"></canvas>
     <div id="hud">
       <div><b id="h-pw">220</b><span>watts</span></div>
-      <div><b id="h-sp">0.0</b><span>km/h</span></div>
+      <div><b id="h-sp">0.0</b><span id="h-sp-u">km/h</span></div>
       <div><b id="h-gr">0.0</b><span>gradient %</span></div>
-      <div><b id="h-di">0.00</b><span>km</span></div>
+      <div><b id="h-di">0.00</b><span id="h-di-u">km</span></div>
     </div>
     <div id="ctl">
       <span>POWER</span>
@@ -51,6 +51,9 @@
         title="How much detail is drawn. Auto starts from your graphics and lowers it if the ride isn't smooth; Low, Medium and High fix it. Kept in this browser."
       >
         Quality: Auto
+      </button>
+      <button id="units" title="Speed and distance in km/h and km, or mph and miles. Kept in this browser.">
+        Units: km
       </button>
       <button
         id="clean"
