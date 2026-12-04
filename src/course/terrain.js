@@ -174,14 +174,11 @@ tGeo.computeVertexNormals();
     }
   tGeo.setAttribute('aWood', new THREE.BufferAttribute(wood, 1));
 }
-// Water (scenery.json's mask: lakes and rivers), per grid point, softened over its neighbours like the woods. It is
-// drawn on the ground itself, which in a DTM is the water's flat surface: dark, smooth and still, so it mirrors the
-// sky and the sun's glint, with a light ripple. Courses without water draw the ground exactly as before.
-const WATER = !!real?.hasWater;
-if (WATER) {
+// A mask from scenery.json per grid point, softened over its neighbours like the woods.
+function softMask(at) {
   const raw = new Float32Array(TW * TW),
-    water = new Float32Array(TW * TW);
-  for (let k = 0; k < TW * TW; k++) raw[k] = real.water(tPos[k * 3], tPos[k * 3 + 2]) ? 1 : 0;
+    out = new Float32Array(TW * TW);
+  for (let k = 0; k < TW * TW; k++) raw[k] = at(tPos[k * 3], tPos[k * 3 + 2]) ? 1 : 0;
   for (let iz = 0; iz < TW; iz++)
     for (let ix = 0; ix < TW; ix++) {
       let sum = 0,
@@ -194,9 +191,21 @@ if (WATER) {
           sum += raw[jz * TW + jx];
           n++;
         }
-      water[iz * TW + ix] = sum / n;
+      out[iz * TW + ix] = sum / n;
     }
-  tGeo.setAttribute('aWater', new THREE.BufferAttribute(water, 1));
+  return new THREE.BufferAttribute(out, 1);
+}
+// Water (scenery.json's mask: lakes and rivers). It is drawn on the ground itself, which in a DTM is the water's flat
+// surface: dark, smooth and still, so it mirrors the sky and the sun's glint, with a light ripple. Courses without
+// water draw the ground exactly as before.
+const WATER = !!real?.hasWater;
+if (WATER) tGeo.setAttribute('aWater', softMask(real.water));
+// Golf courses: mown grass, a fresher and more even green than the meadow, with the fairways, greens and tees mown
+// shorter still, in stripes. Courses without golf draw the ground exactly as before.
+const GOLF = !!real?.hasGolf;
+if (GOLF) {
+  tGeo.setAttribute('aGolf', softMask(real.golf));
+  tGeo.setAttribute('aFair', softMask(real.fairway));
 }
 const rockMap = imgTex(imgRock, true);
 
@@ -319,6 +328,27 @@ terrainMat.onBeforeCompile = (s) => {
     float canopy = vWood * smoothstep(150., 450., length(vViewPosition));                 // woodland, seen from afar
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.055, 0.085, 0.035) * (0.7 + l3 * 0.9 + l2 * 0.5), canopy * 0.9);`,
     );
+  if (GOLF) {
+    s.vertexShader =
+      'attribute float aGolf, aFair; varying float vGolf, vFair; varying vec2 vGolfXz;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n vGolf = aGolf; vFair = aFair; vGolfXz = position.xz;',
+      );
+    s.fragmentShader =
+      'varying float vGolf, vFair; varying vec2 vGolfXz;\n' +
+      s.fragmentShader.replace(
+        'canopy * 0.9);', // after the ground's own colour, before the photo's
+        `canopy * 0.9);
+    float go = smoothstep(0.3, 0.7, vGolf), fw = smoothstep(0.3, 0.7, vFair);
+    float sun = mix(1., vShade, uSunAmt);
+    vec3 rough = vec3(0.085, 0.17, 0.04) * (0.85 + l2 * 0.35);                          // light rough: mown, still a little uneven
+    float stripe = step(0.5, fract(dot(vGolfXz, vec2(0.8, 0.6)) / 14.));                 // the mower's passes, 7 m each way
+    vec3 mown = vec3(0.09, 0.22, 0.04) * (0.9 + stripe * 0.16 + l2 * 0.1);
+    diffuseColor.rgb = mix(diffuseColor.rgb, rough * sun, go * (1. - canopy));
+    diffuseColor.rgb = mix(diffuseColor.rgb, mown * sun, fw * (1. - canopy));`,
+      );
+  }
   if (PHOTO)
     s.fragmentShader =
       'uniform sampler2D uPhoto; uniform float uPhotoAmt, uPhotoGain; uniform vec2 uPhotoNear; uniform vec3 uPhotoMean;\n' +

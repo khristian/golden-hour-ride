@@ -86,7 +86,7 @@ test('road points must be [x, y, z] inside the terrain', () => {
   assert.match(validateRoad(survey(), [...sq, [600, 1, 0, 1]]).join(), /outside/);
 });
 
-test('scenery entries and the woodland and water masks are checked', () => {
+test('scenery entries and the woodland, water and golf masks are checked', () => {
   assert.deepEqual(validateScenery(survey(), {}), []);
   assert.deepEqual(
     validateScenery(survey(), { trees: [[1, 2]], woods: 'A'.repeat(4 * Math.ceil(Math.ceil(101 ** 2 / 8) / 3)) }),
@@ -103,4 +103,8 @@ test('scenery entries and the woodland and water masks are checked', () => {
   assert.deepEqual(validateScenery(survey(), { water: '' }), []);
   assert.match(validateScenery(survey(), { water: 'AAAA' }).join(), /water/);
   assert.match(validateScenery(survey(), { water: 7 }).join(), /water/);
+  // golf courses and their fairways: the same again
+  assert.deepEqual(validateScenery(survey(), { golf: 'A'.repeat(chars), fairway: '' }), []);
+  assert.match(validateScenery(survey(), { golf: 'AAAA' }).join(), /golf/);
+  assert.match(validateScenery(survey(), { fairway: '!'.repeat(chars) }).join(), /fairway/);
 });

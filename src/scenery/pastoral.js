@@ -24,7 +24,7 @@ if (real && style === 'pastoral-1800s') {
     ps = new V3(),
     col = new THREE.Color();
   const open = (x, z) =>
-    Math.abs(x) < TS / 2 - 60 && Math.abs(z) < TS / 2 - 60 && !real.wood(x, z) && !real.water(x, z);
+    Math.abs(x) < TS / 2 - 60 && Math.abs(z) < TS / 2 - 60 && !real.wood(x, z) && !real.water(x, z) && !real.golf(x, z);
   const slopeAt = (x, z) => Math.hypot(demH(x + 10, z) - demH(x - 10, z), demH(x, z + 10) - demH(x, z - 10)) / 20;
   const roadGap = (x, z) => {
     const nr = nearRoad(x, z);
@@ -84,7 +84,7 @@ if (real && style === 'pastoral-1800s') {
         r = Math.sqrt(rnd()) * 24,
         sx = x + Math.cos(a) * r,
         sz = z + Math.sin(a) * r;
-      if (roadGap(sx, sz) > 10 && !real.wood(sx, sz)) sheep.push([sx, sz]);
+      if (roadGap(sx, sz) > 10 && !real.wood(sx, sz) && !real.golf(sx, sz)) sheep.push([sx, sz]);
     }
   }
   const sheepGeo = (headY) =>
@@ -147,7 +147,7 @@ if (real && style === 'pastoral-1800s') {
           dv = v * 10 + (rnd() - 0.5) * 1.5,
           sx = x + du * c - dv * sn,
           sz = z + du * sn + dv * c;
-        if (!real.wood(sx, sz) && roadGap(sx, sz) > 12) stooks.push([sx, sz]);
+        if (!real.wood(sx, sz) && !real.golf(sx, sz) && roadGap(sx, sz) > 12) stooks.push([sx, sz]);
       }
   }
   const [stc, stg] = canvas2d(64, 64);
