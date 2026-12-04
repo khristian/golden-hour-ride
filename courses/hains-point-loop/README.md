@@ -49,11 +49,12 @@ The route's GPX isn't in the repository: it is the route author's, to publish or
    .venv/bin/python -m tools.coursebuilder fetch-sentinel2 --route tools/.cache/hains-point-loop.gpx --out tools/.cache/s2-hains-point --margin 1300 --years 2025-2026
    ```
 
-4. Run the `command` in `build.json` (with `.venv/bin/python` for `python`).
+4. Run the `command` in `build.json` (with `.venv/bin/python` for `python`). It needs a builder with water and `--buildings` (the `feature/water` and `feature/buildings` changes).
 
 ## Notes
 
 - **Heights.** The tile comes from the 2014 post-Sandy survey of the National Capital Region, which covers the whole terrain square (DC and the Virginia shore) with no gaps. The newer Maryland and Northern Virginia surveys of the same tile don't cover the District.
-- **Water.** The ride doesn't draw water, so the Washington Channel and the Potomac, flattened to their surface in the DTM, look like low flat ground near the road. Beyond 60–80 m the photo from above colours them as water.
+- **Water.** The Washington Channel, the Potomac, the Tidal Basin and the Anacostia come from OpenStreetMap (`water` in `scenery.json`, 7.5 km² of the square). The DTM is flattened to their surface, and the ride draws them as still water mirroring the sky.
+- **Buildings.** On (`--buildings`): Southwest DC and the Wharf across the channel, Crystal City across the river, and the taller landmarks further off (the Washington Monument, the Capitol), which the golden-hour haze mostly hides. 320 of the 560 have no height in OpenStreetMap and get the builder's default, 5.6 m, so some blocks are lower than they really are.
 - **Photo from above.** NAIP's 30 cm photos are brought to 2.4 m per pixel (the builder's size for a 5 km square), four times finer than Sentinel-2's 10 m. The two quarter quads were flown 17 days apart, so the river's tone changes across them, far from the road.
 - **Bridges.** The road passes under the 14th Street and railway bridges at the north end; the terrain model is bare ground, so the road stays on the ground beneath them.
