@@ -58,15 +58,15 @@ huTex.colorSpace = THREE.SRGBColorSpace;
     if (o.isMesh && o !== screen) o.receiveShadow = true;
   });
 }
-export function drawHeadUnit(kmh, w) {
+export function drawHeadUnit(v, unit, w) {
   huG.fillStyle = '#d9dccf';
   huG.fillRect(0, 0, 128, 224);
   huG.fillStyle = '#16181a';
   huG.textAlign = 'center';
   huG.font = '600 58px Helvetica, Arial, sans-serif';
-  huG.fillText(kmh.toFixed(0), 64, 82);
+  huG.fillText(v.toFixed(0), 64, 82);
   huG.font = '600 13px Helvetica, Arial, sans-serif';
-  huG.fillText('KM/H', 64, 104);
+  huG.fillText(unit.toUpperCase(), 64, 104);
   huG.fillRect(14, 122, 100, 2);
   huG.font = '600 40px Helvetica, Arial, sans-serif';
   huG.fillText(w.toFixed(0), 64, 176);

@@ -10,6 +10,7 @@ import { LEN, at, laneAt, mkPose } from './course/road.js';
 import { chunks } from './scenery/grass.js';
 import { rainU, setWeather, stepWeather, wx } from './weather.js';
 import { drawHeadUnit, rig } from './cockpit.js';
+import { distance, labels, speed } from './units.js';
 import { composer, lens, rays } from './render/post.js';
 import { nextSpeed } from './physics.js';
 import { st } from './state.js';
@@ -159,11 +160,11 @@ function tick() {
   huT -= dt;
   if (huT <= 0) {
     huT = 0.25;
-    drawHeadUnit(st.v * 3.6, st.power);
+    drawHeadUnit(speed(st.v), labels().speed, st.power);
     $('h-pw').textContent = st.power.toFixed(0);
-    $('h-sp').textContent = (st.v * 3.6).toFixed(1);
+    $('h-sp').textContent = speed(st.v).toFixed(1);
     $('h-gr').textContent = (st.grade >= 0 ? '+' : '') + st.grade.toFixed(1);
-    $('h-di').textContent = (st.dist / 1000).toFixed(2);
+    $('h-di').textContent = distance(st.dist).toFixed(2);
   }
 
   updateMap(st.s);

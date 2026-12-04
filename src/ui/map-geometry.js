@@ -1,4 +1,5 @@
 // The course map's geometry: fitting the loop and its height profile into the panel. Pure: no DOM, unit-tested.
+import { distance, labels } from '../units.js';
 
 // A transform that fits points [x, z] into a w × h box with `pad` round it, keeping their shape, centred, north up
 // (z runs south, as screen y runs down). Returns ([x, z]) => [px, py].
@@ -36,8 +37,9 @@ export function profile(dist, heights, length, w, h, pad) {
   return { points, lo, hi };
 }
 
-// "17.4 of 41.0 km": where the rider is on the loop, from the course's beginning, whatever the start.
-export function whereOnLoop(s, length) {
-  const at = (((s % length) + length) % length) / 1000;
-  return `${at.toFixed(1)} of ${(length / 1000).toFixed(1)} km`;
+// "17.4 of 41.0 km" (or "10.8 of 25.5 mi"): where the rider is on the loop, from the course's beginning, whatever the
+// start.
+export function whereOnLoop(s, length, metric = true) {
+  const at = distance(((s % length) + length) % length, metric);
+  return `${at.toFixed(1)} of ${distance(length, metric).toFixed(1)} ${labels(metric).distance}`;
 }

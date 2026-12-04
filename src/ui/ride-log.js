@@ -3,6 +3,7 @@ import { $, esc } from '../util/dom.js';
 import { course, courses } from '../course/course.js';
 import { st } from '../state.js';
 import { panel } from './panels.js';
+import { distance, labels, onUnits } from '../units.js';
 
 {
   const KEY = 'golden-hour-ride-log',
@@ -36,7 +37,7 @@ import { panel } from './panels.js';
   // a course that is no longer listed shows its id; text only, since the log comes from storage
   const names = new Map(courses.map((c) => [c.id, c.shortName ?? c.name])),
     nameOf = (id) => esc(names.get(id) ?? String(id));
-  const km = (m) => (m / 1000).toFixed(m < 99950 ? 1 : 0),
+  const km = (m) => distance(m).toFixed(distance(m) < 99.95 ? 1 : 0), // in km or miles, as the rider chose
     box = $('log'),
     btn = $('logbtn');
   const day = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -52,12 +53,12 @@ import { panel } from './panels.js';
       .reverse()
       .map(
         (r) =>
-          `<tr><td>${day(r.t)}</td><td class="muted">${nameOf(r.c)}</td><td class="muted">${mins(r.s)}</td><td>${km(r.m)} km</td></tr>`,
+          `<tr><td>${day(r.t)}</td><td class="muted">${nameOf(r.c)}</td><td class="muted">${mins(r.s)}</td><td>${km(r.m)} ${labels().distance}</td></tr>`,
       )
       .join('');
     box.innerHTML =
-      `<h3>Ride log</h3><div class="tot"><div><b>${km(sum((r) => new Date(r.t).toDateString() === today))}</b><span>km today</span></div>` +
-      `<div><b>${km(sum(() => true))}</b><span>km in total</span></div><div><b>${all.length}</b><span>rides</span></div></div>` +
+      `<h3>Ride log</h3><div class="tot"><div><b>${km(sum((r) => new Date(r.t).toDateString() === today))}</b><span>${labels().distance} today</span></div>` +
+      `<div><b>${km(sum(() => true))}</b><span>${labels().distance} in total</span></div><div><b>${all.length}</b><span>rides</span></div></div>` +
       (rows ? `<table>${rows}</table>` : `<div class="muted">Rides appear here after the first 100 m.</div>`) +
       (ok
         ? ''
@@ -76,6 +77,7 @@ import { panel } from './panels.js';
         }
       };
   };
+  onUnits(() => box.hidden || draw());
   panel(btn, box, draw);
   setInterval(() => {
     save();

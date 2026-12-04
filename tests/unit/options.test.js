@@ -45,3 +45,10 @@ test('quality: one of the four levels, or nothing', () => {
   for (const q of ['auto', 'low', 'medium', 'high']) assert.equal(parseOptions('?quality=' + q).quality, q);
   assert.equal(parseOptions('?quality=ultra').quality, null);
 });
+
+test('units: metric or imperial for this visit; anything else leaves the rider’s choice', () => {
+  assert.equal(parseOptions('').units, null);
+  assert.equal(parseOptions('?units=imperial').units, 'imperial');
+  assert.equal(parseOptions('?units=metric').units, 'metric');
+  assert.equal(parseOptions('?units=furlongs').units, null);
+});
