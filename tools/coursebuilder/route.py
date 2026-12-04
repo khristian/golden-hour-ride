@@ -208,6 +208,7 @@ SHARE_APART = 250.0  # metres along the route: points nearer than this are the s
 SHARE_RUN = 60.0  # metres: shorter shared stretches are crossings or junctions, not shared road
 SPUR = 250.0  # metres: out-and-back detours this long in all (125 m each way) are dropped, as on a plain loop
 RAMP = 40.0  # metres over which a second pass moves onto the first, and a road splits into lanes
+LIE_ON = 2.5  # metres: a later pass this close to road already drawn lies well inside that road (7 m wide)
 
 
 def _runs(mask):
@@ -234,6 +235,33 @@ def _clean(mask, fill, keep):
         if b - a >= keep:
             out[a:b] = [True] * (b - a)
     return out
+
+
+def _hide_on_drawn(out, kind):
+    """Hides each full-road point within LIE_ON of road drawn earlier along the route, more than SHARE_APART back:
+    where one lap hands over to the next, or a lap is still easing onto the first. That road already covers it, and
+    drawing it again would lay this point's verges and grass over the other's asphalt."""
+    along = [0.0]
+    for a, b in zip(out, out[1:]):
+        along.append(along[-1] + math.dist(a, b))
+    cell, grid = 20.0, {}
+    key = lambda p: (int(p[0] // cell), int(p[1] // cell))  # noqa: E731
+    for k, p in enumerate(out):
+        if kind[k] == FULL:
+            gx, gy = key(p)
+            for j in {j for dx in (-1, 0, 1) for dy in (-1, 0, 1) for j in grid.get((gx + dx, gy + dy), ())}:
+                if along[k] - along[j] > SHARE_APART and _to_segment(p, out[j], out[j + 1]) < LIE_ON:
+                    kind[k] = HIDDEN
+                    break
+        if k + 1 < len(out) and kind[k] != HIDDEN:  # the segment k to k+1 is drawn from k
+            grid.setdefault(key(p), []).append(k)
+
+
+def _to_segment(p, a, b):
+    """How far p is from the segment a-b."""
+    l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 or 1.0
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l2))
+    return math.hypot(p[0] - a[0] - t * (b[0] - a[0]), p[1] - a[1] - t * (b[1] - a[1]))
 
 
 def make_shared(points, step=STEP):
@@ -356,13 +384,14 @@ def make_shared(points, step=STEP):
             w = min(1.0, (q + 1) / ramp if i > 0 else 1.0, (m - q) / ramp if b < n else 1.0)
             target = anchor[r] if sign > 0 else other[r]
             out.append((own[0] + (target[0] - own[0]) * w, own[1] + (target[1] - own[1]) * w))
-            if sign > 0:
+            if sign > 0:  # hidden once half in (and sooner if already on its road: see _hide_on_drawn)
                 kind.append(HIDDEN if w >= 0.5 else FULL)
             else:
                 kind.append(kind_of(r))
             level.append((new[r], w))
         i = b
 
+    _hide_on_drawn(out, kind)
     n2 = len(out)
     dense = [kind[k] != kind[k - 1] or kind[k] != kind[(k + 1) % n2] for k in range(n2)]
     unit = lambda a, b: ((b[0] - a[0]) / (math.dist(a, b) or 1), (b[1] - a[1]) / (math.dist(a, b) or 1))  # noqa: E731

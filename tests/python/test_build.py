@@ -278,6 +278,33 @@ def test_two_laps_draw_the_road_once(options, tmp_path):
     assert exact > len(hidden) * 0.9
 
 
+def test_lap_joins_draw_no_road_on_road(options, tmp_path):
+    """Where the laps join, and where a lap is still easing onto the first, points already on its road are hidden, so
+    no road (with its verges and grass) is drawn on top of another. Where the road in leaves the loop, the roads are
+    a few metres apart: that's a junction, and the ride keeps grass and verges off the other road there."""
+    write_dtm(tmp_path / "dtm" / "plane.tif", UTM, WEST, NORTH, 2, SPAN // 2, SPAN // 2)
+    lap = square_route()
+    x0, y0 = lap[0]
+    road_in = [(x0 - 200 + 20 * k, y0 - 0.5) for k in range(10)]  # ridden in from the west, and back out at the end
+    laps = lap[:-1] + [(x + 1.2, y - 0.8) for x, y in lap[:-1]] + [(x - 0.9, y + 1.1) for x, y in lap]
+    route = road_in + laps + [(x, y + 7) for x, y in road_in[::-1]]
+    build(options(route=str(write_gpx(tmp_path / "laps.gpx", route)), shared_roads=True), log=lambda *_: None)
+    _, road, _ = read_course(options().courses_dir)
+    # how far along the drawn road (a hidden lap adds nothing: the road drawn either side of it is continuous)
+    steps = [np.hypot(b[0] - a[0], b[2] - a[2]) * (a[3] != 2 or b[3] != 2) for a, b in zip(road, road[1:])]
+    along = np.concatenate([[0], np.cumsum(steps)])
+    total = along[-1]
+    drawn = [k for k, p in enumerate(road) if p[3] != 2 and k + 1 < len(road)]
+    for k, p in enumerate(road):
+        if p[3] != 0:
+            continue
+        for j in drawn:
+            apart = abs(along[j] - along[k])
+            if min(apart, total - apart) > 300:  # another stretch of road, not this one
+                d, _ = _to_segment((p[0], p[2]), road[j], road[j + 1])
+                assert d > 1.75, f"road drawn {d:.1f} m from another stretch at {along[k]:.0f} m"
+
+
 def _to_segment(p, a, b):
     """Distance across from p to the segment a-b (road points [x, y, z, ...]), and the height there."""
     ax, az, bx, bz = a[0], a[2], b[0], b[2]

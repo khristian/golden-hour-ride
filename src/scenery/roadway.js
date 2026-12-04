@@ -5,7 +5,7 @@ import { makeRandom } from '../util/random.js';
 import { uRain, uTime } from '../uniforms.js';
 import { MAX_ANISO, scene } from '../render/renderer.js';
 import { imgAsphalt, imgAsphaltN, imgGravel, imgTex } from '../render/textures.js';
-import { HIDE, LANE_F, LEN, N, P, R, SHARED, halfWidth } from '../course/road.js';
+import { HIDE, LANE_F, LEN, N, P, R, SHARED, halfWidth, onOtherRoad } from '../course/road.js';
 import { XMAS } from '../course/course.js';
 
 const rnd = makeRandom('roadway');
@@ -244,29 +244,62 @@ function shoulderTex() {
 const shoulderMat = new THREE.MeshStandardMaterial({ map: shoulderTex(), roughness: 1 });
 // Shared roads: the verges follow the road's edge; the left one goes where the line runs in a lane (the other lane is
 // there), and both go where the road is drawn by another pass.
+// How much of a verge 3.3 m wide, from `from` metres right of the line (left if side is -1), is clear of another
+// stretch's road: where two stretches meet, the verge stops short of the other road instead of lying across it.
+const VERGE = 3.3;
+const clear = (side, from) => {
+  const out = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let w = 0;
+    for (; w < VERGE; w += 0.5) {
+      const d = from(i) + w;
+      if (onOtherRoad(P[i].x + R[i].x * side * d, P[i].z + R[i].z * side * d, i, 0)) break;
+    }
+    out[i] = Math.min(w, VERGE) / VERGE; // the share of the verge drawn
+  }
+  return out;
+};
+const clearR = clear(1, (i) => (SHARED ? halfWidth(i) : 3.5)),
+  clearL = clear(-1, (i) => (SHARED ? halfWidth(i) : 3.5));
 const right = SHARED
   ? strip(
       (i) => halfWidth(i) * shown(i),
       0.005,
-      (i) => (halfWidth(i) + 3.3) * shown(i),
-      (i) => -0.72 * shown(i),
+      (i) => (halfWidth(i) + VERGE * clearR[i]) * shown(i),
+      (i) => -0.72 * clearR[i] * shown(i),
       0,
-      1,
+      (i) => clearR[i],
       LEN / 5,
     )
-  : strip(3.5, 0.005, 6.8, -0.72, 0, 1, LEN / 5);
-const leftShown = (i) => shown(i) * (1 - LANE_F[i]);
+  : strip(
+      3.5,
+      0.005,
+      (i) => 3.5 + VERGE * clearR[i],
+      (i) => -0.72 * clearR[i],
+      0,
+      (i) => clearR[i],
+      LEN / 5,
+    );
+const leftShown = (i) => shown(i) * (1 - LANE_F[i]) * clearL[i];
 const left = SHARED
   ? strip(
-      (i) => -halfWidth(i) - 3.3 * leftShown(i),
+      (i) => -halfWidth(i) - VERGE * leftShown(i),
       (i) => -0.72 * leftShown(i),
       (i) => -halfWidth(i),
       0.005,
-      1,
+      (i) => clearL[i],
       0,
       LEN / 5,
     )
-  : strip(-6.8, -0.72, -3.5, 0.005, 1, 0, LEN / 5);
+  : strip(
+      (i) => -3.5 - VERGE * clearL[i],
+      (i) => -0.72 * clearL[i],
+      -3.5,
+      0.005,
+      (i) => clearL[i],
+      0,
+      LEN / 5,
+    );
 for (const g of [left, right]) {
   const m = new THREE.Mesh(g, shoulderMat);
   m.receiveShadow = true;
