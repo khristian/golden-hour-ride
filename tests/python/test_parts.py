@@ -14,7 +14,7 @@ from tools.coursebuilder.__main__ import _metres
 from tools.coursebuilder.course import dumps
 from tools.coursebuilder.frame import Frame, choose_crs, crs_name
 from tools.coursebuilder.gpx import read_gpx
-from tools.coursebuilder.osm import convert
+from tools.coursebuilder.osm import convert, rings, water_mask
 from tools.coursebuilder.road import across_bridges, climb, smooth, steepest
 from tools.coursebuilder.route import STEP, make_loop, remove_spurs
 
@@ -140,6 +140,52 @@ def test_osm_conversion():
     woods = sum(bin(b).count("1") for b in bits)
     assert woods == pytest.approx(140 * 220 / 100, rel=0.25)  # a wood about 140 m × 220 m, one bit per 10 m cell
     assert len(bits) == math.ceil(101**2 / 8)
+
+
+def test_rings_join_ways_in_either_direction():
+    a, b, c, d = (0, 0), (1, 0), (1, 1), (0, 1)
+    assert rings([[a, b], [c, b], [c, d, a]]) == [[c, d, a, b, c]]  # three pieces, one of them backwards
+    assert rings([[a, b, c]]) == []  # never closes
+
+
+def test_water_mask():
+    frame = Frame(CRS.from_user_input(UTM), 500_000, 5_700_000, 1000)
+    to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
+
+    def ll(x, z):  # local metres (z positive south) to an Overpass point
+        lon, lat = to_ll.transform(500_000 + x, 5_700_000 - z)
+        return {"lat": lat, "lon": lon}
+
+    road = [(x, 0.0) for x in range(-500, 501, 10)]  # east-west through the middle
+    # a river 400 m wide south of the road, drawn as a multipolygon of two open ways, with a 100 m island
+    north, south = [ll(x, 100) for x in range(-500, 501, 100)], [ll(x, 500) for x in range(500, -501, -100)]
+    island = [ll(-50, 250), ll(50, 250), ll(50, 350), ll(-50, 350), ll(-50, 250)]
+    river = {
+        "type": "relation",
+        "tags": {"natural": "water", "water": "river"},
+        "members": [
+            {"type": "way", "role": "outer", "geometry": north + [south[0]]},
+            {"type": "way", "role": "outer", "geometry": south + [north[0]]},
+            {"type": "way", "role": "inner", "geometry": island},
+        ],
+    }
+    pond = {"type": "way", "tags": {"natural": "water"}, "geometry": [ll(-30, -25), ll(30, -25), ll(30, 25),
+                                                                      ll(-30, 25), ll(-30, -25)]}  # fmt: skip
+    mask, n = water_mask([river], frame, road)
+    expected = 41 * 101 - 11 * 11  # rows z = 100..500 (41) across the square, less the island
+    assert n == pytest.approx(expected, rel=0.05)
+    bits = base64.b64decode(mask)
+
+    def wet(x, z):
+        i = round((z + 500) / 10) * 101 + round((x + 500) / 10)
+        return bool(bits[i >> 3] >> (i & 7) & 1)
+
+    assert wet(0, 200) and not wet(0, 300) and not wet(0, 50)  # the river, the island, the bank
+    # a pond across the road: kept clear of the road and 8 m either side
+    mask, n = water_mask([pond], frame, road)
+    bits = base64.b64decode(mask)
+    assert not wet(0, 0) and not wet(0, 5) and wet(0, 20) and wet(0, -20)
+    assert water_mask([], frame, road) == ("", 0)
 
 
 # --- JSON layout

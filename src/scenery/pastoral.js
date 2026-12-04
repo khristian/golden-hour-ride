@@ -23,7 +23,8 @@ if (real && style === 'pastoral-1800s') {
     sc = new V3(),
     ps = new V3(),
     col = new THREE.Color();
-  const open = (x, z) => Math.abs(x) < TS / 2 - 60 && Math.abs(z) < TS / 2 - 60 && !real.wood(x, z);
+  const open = (x, z) =>
+    Math.abs(x) < TS / 2 - 60 && Math.abs(z) < TS / 2 - 60 && !real.wood(x, z) && !real.water(x, z);
   const slopeAt = (x, z) => Math.hypot(demH(x + 10, z) - demH(x - 10, z), demH(x, z + 10) - demH(x, z - 10)) / 20;
   const roadGap = (x, z) => {
     const nr = nearRoad(x, z);

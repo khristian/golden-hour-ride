@@ -67,7 +67,7 @@ That includes GDAL (inside rasterio's wheels), so there's nothing else to instal
 2. picks a coordinate system to work in: the DTM's own if it's in metres and true to scale there, otherwise the local UTM zone;
 3. finds the road surface across the road every 5 m, draws it straight across the bridges OpenStreetMap marks (the DTM is the ground beneath them), smooths it, and reports the climbing and steepest gradients;
 4. builds a 10 m terrain grid, filling small holes;
-5. fetches buildings, woods, single trees, hedges and walls from OpenStreetMap (`--no-osm` to skip), and credits OpenStreetMap;
+5. fetches buildings, woods, single trees, hedges, walls and water (lakes, rivers) from OpenStreetMap (`--no-osm` to skip), and credits OpenStreetMap;
 6. writes `courses/my-loop/`, adds it to `courses/index.json`, and validates it.
 
 Read what it prints. Climbing and gradients should be what you'd expect of the road; a 40 % ramp on a lane means something is wrong (often a DSM instead of a DTM, or a bridge missing from OpenStreetMap). If it warns that the GPX's points are far apart, the file is a list of turns rather than a track: export the track instead (on Ride with GPS, "GPX Track", not "GPX Route").

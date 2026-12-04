@@ -218,7 +218,7 @@ export function nearTrees(cam) {
         for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz));
     for (const [x, z] of real.trees) {
       const nr = nearRoad(x, z);
-      if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]);
+      if ((!nr || nr.d > 5.5) && !real.water(x, z)) spots.push([x, meshH(x, z), z]);
     } // mapped street and field trees
   }
   // A survey course's trees go where the map says there is woodland. If there's little of it, they cover it
@@ -243,7 +243,7 @@ export function nearTrees(cam) {
       z = P[i].z + R[i].z * side * d + T[i].z * j;
     if (Math.abs(x) > TS * 0.48 || Math.abs(z) > TS * 0.48) continue;
     const nr = nearRoad(x, z);
-    if ((nr && nr.d < 11) || !real.wood(x, z) || built.has(cellKey(x, z))) continue; // another stretch of road
+    if ((nr && nr.d < 11) || !real.wood(x, z) || real.water(x, z) || built.has(cellKey(x, z))) continue; // another stretch of road
     spots.push([x, meshH(x, z), z]);
   }
   for (let n = 0; !alongRoad && n < (real ? 320000 : 70000) && spots.length < BUDGET; n++) {
@@ -255,8 +255,8 @@ export function nearTrees(cam) {
     if (chalets.some((c) => (c[0] - x) ** 2 + (c[1] - z) ** 2 < 170)) continue;
     const forest = fbm(x / 140 + 3, z / 140 + 7, 3);
     if (real) {
-      // trees where the map says there is woodland, and never on a building
-      if (!real.wood(x, z) || built.has(cellKey(x, z))) continue;
+      // trees where the map says there is woodland, and never on a building or in water
+      if (!real.wood(x, z) || real.water(x, z) || built.has(cellKey(x, z))) continue;
     } else if (!(forest > 0.53 || (d < 55 && rnd() < (XMAS ? 0.42 : 0.1)))) continue;
     const y = meshH(x, z);
     if (!real && y > 240) continue;

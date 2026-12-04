@@ -58,7 +58,17 @@ if (course.kind === 'survey') {
   // surveyed ground heights, metres: little-endian uint16 scaled between min and max
   const h = new Float32Array((g + 1) ** 2);
   for (let i = 0; i < h.length; i++) h[i] = t.min + (dv.getUint16(i * 2, true) / 65535) * (t.max - t.min);
-  const wb = Uint8Array.from(atob(scenery.woods ?? ''), (c) => c.charCodeAt(0));
+  const bits = (b64) => Uint8Array.from(atob(b64 ?? ''), (c) => c.charCodeAt(0)),
+    wb = bits(scenery.woods),
+    hb = bits(scenery.water);
+  // one bit per terrain grid point (the nearest to x, z), as in scenery.json
+  const bit = (b, x, z) => {
+    const ix = Math.round((x + t.size / 2) / (t.size / g)),
+      iz = Math.round((z + t.size / 2) / (t.size / g));
+    if (ix < 0 || iz < 0 || ix > g || iz > g) return false;
+    const i = iz * (g + 1) + ix;
+    return ((b[i >> 3] >> (i & 7)) & 1) === 1;
+  };
   real = {
     size: t.size,
     cells: g,
@@ -67,14 +77,10 @@ if (course.kind === 'survey') {
     buildings: scenery.buildings ?? [],
     trees: scenery.trees ?? [],
     lines: scenery.lines ?? [],
-    // is this spot mapped as woodland?
-    wood(x, z) {
-      const ix = Math.round((x + t.size / 2) / (t.size / g)),
-        iz = Math.round((z + t.size / 2) / (t.size / g));
-      if (ix < 0 || iz < 0 || ix > g || iz > g) return false;
-      const i = iz * (g + 1) + ix;
-      return ((wb[i >> 3] >> (i & 7)) & 1) === 1;
-    },
+    // is this spot mapped as woodland? as water (a lake, a river)?
+    wood: (x, z) => bit(wb, x, z),
+    water: (x, z) => bit(hb, x, z),
+    hasWater: hb.length > 0,
   };
 }
 $('credit').textContent = course.credits.map((c) => c.text).join(' ');
