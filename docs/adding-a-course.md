@@ -72,7 +72,7 @@ That includes GDAL (inside rasterio's wheels), so there's nothing else to instal
 5. fetches buildings, woods, single trees, hedges, walls and water (lakes, rivers) from OpenStreetMap (`--no-osm` to skip), and credits OpenStreetMap;
 6. writes `courses/my-loop/`, adds it to `courses/index.json`, and validates it.
 
-Read what it prints. Climbing and gradients should be what you'd expect of the road; a 40 % ramp on a lane means something is wrong (often a DSM instead of a DTM, or a bridge missing from OpenStreetMap). If it warns that the GPX's points are far apart, the file is a list of turns rather than a track: export the track instead (on Ride with GPS, "GPX Track", not "GPX Route").
+Read what it prints. Climbing and gradients should be what you'd expect of the road; a 40 % ramp on a lane means something is wrong (often a DSM instead of a DTM, or a bridge missing from OpenStreetMap). To find it, look for the sudden dip in the road's heights; a recording with a barometric altimeter shows whether the real road dips there. Where it doesn't, the road is on a bridge that OpenStreetMap lacks, or that lies more than 10 m from the route's line (GPS can be 20 m out beside tall buildings or a cutting): pass `--bridge LAT,LON,LAT,LON`, two points on the route's line either side of the dip, and the road is drawn straight between them, on every pass. If it warns that the GPX's points are far apart, the file is a list of turns rather than a track: export the track instead (on Ride with GPS, "GPX Track", not "GPX Route").
 
 Credit every source: add `--credit "Route drawn on OpenStreetMap|ODbL-1.0|https://www.openstreetmap.org/copyright"` if you drew the route over OpenStreetMap, and anything else you used.
 
@@ -85,6 +85,7 @@ Other options (`build --help` lists them all):
 | `--scenery-style pastoral-1800s`  | Sheep on the high ground and hay stooks in the vale, as at Leckhampton.                      |
 | `--sheep-above`, `--stooks-below` | The heights for those, in metres (by default the road's 65th and 35th percentiles).          |
 | `--smoke LAT,LON`                 | Smoke from the steepest ground near a point, such as a quarry. Repeatable.                   |
+| `--bridge LAT,LON,LAT,LON`        | A bridge OpenStreetMap misses, between two points on the route. See above. Repeatable.       |
 | `--buildings`                     | Draw the buildings from OpenStreetMap, away from the road: for a modern town or city.        |
 | `--margin METRES`                 | Terrain around the route (1300). Smaller for a long loop or a DTM that doesn't reach so far. |
 | `--shared-roads`                  | The route rides some roads more than once: draw each once, a lane each way. See above.       |
