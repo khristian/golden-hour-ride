@@ -143,6 +143,8 @@ def build(o, log=print):
     """Build a course. Returns a summary of what was built; raises BuildError if the inputs won't do."""
     if o.imagery and not (o.imagery_credit and o.imagery_licence):
         raise BuildError("imagery needs a credit and a licence (--imagery-credit, --imagery-licence)")
+    if o.street_signs and not o.osm:
+        raise BuildError("--street-signs needs OpenStreetMap: leave out --no-osm")
     latlon = read_gpx(o.route)
     log(f"route: {len(latlon)} points from {o.route}")
 

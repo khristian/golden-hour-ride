@@ -472,9 +472,10 @@ def street_signs(elements, frame, road):
     """Where the drawn road (road.json's points, [x, y, z, kind?], a closed loop) crosses or meets a main street:
     [[metres along the road's points to the sign, the crossing street's angle to the road (radians), its name, the
     name of the street ridden (or "")], ...], in order along the road. Streets on bridges or in tunnels pass over or
-    under, and a repeat of road already drawn (kind 2) has no signs of its own."""
+    under (and so does the route, on a bridge or in a tunnel of its own), and a repeat of road already drawn (kind 2)
+    has no signs of its own: the ride shows the first pass's to every pass by that corner."""
     to_xy = frame.lonlat()
-    ways = []
+    ways, ends = [], {}  # ends: each way end's node, and the ways ending or passing there
     for e in elements:
         tags, geom = e.get("tags", {}), e.get("geometry") or []
         if e.get("type") != "way" or len(geom) < 2 or not tags.get("name"):
@@ -482,7 +483,18 @@ def street_signs(elements, frame, road):
         line = [frame.local(*to_xy.transform(g["lon"], g["lat"], direction="INVERSE")) for g in geom]
         over = tags.get("bridge", "no") != "no" or tags.get("tunnel", "no") != "no" or tags.get("layer", "0") != "0"
         main = tags.get("highway") in SIGN_CLASSES and not over
-        ways.append((tags["name"], line, main))
+        keys = [(g["lat"], g["lon"]) for g in geom]
+        ways.append((tags["name"], line, main, over, keys[0], keys[-1]))
+        for k in keys:
+            ends.setdefault(k, []).append((tags["name"], over))
+
+    def free_end(key, name):
+        """Does a street end here at a junction with another street at street level (where it meets the route), and
+        not at the start of a bridge or tunnel, or where the same street carries on?"""
+        others = list(ends.get(key, []))
+        others.remove(next(o for o in others if o[0] == name))  # itself, once
+        return bool(others) and not any(over or nm == name for nm, over in others)
+
     n = len(road)
     pts = [(p[0], p[2]) for p in road]
     along = [0.0]
@@ -509,19 +521,19 @@ def street_signs(elements, frame, road):
         return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f), unit(a, b)
 
     street_grid = {}
-    for nm, line, _ in ways:
+    for nm, line, _, over, _, _ in ways:
         for a, b in zip(line, line[1:]):
             for gx in range(int(min(a[0], b[0]) // cell), int(max(a[0], b[0]) // cell) + 1):
                 for gz in range(int(min(a[1], b[1]) // cell), int(max(a[1], b[1]) // cell) + 1):
-                    street_grid.setdefault((gx, gz), []).append((nm, a, b))
+                    street_grid.setdefault((gx, gz), []).append((nm, a, b, over))
 
-    def ridden(m):  # the named street alongside the road a little before the crossing, clear of the junction
-        p, t = at_along(m - 15)
-        best, name = 12.0, ""
+    def ridden(m):  # the named street alongside the road at m (a bridge or tunnel?): (name or "", on a bridge?)
+        p, t = at_along(m)
+        best, name, raised = 12.0, "", False
         gx, gz = int(p[0] // cell), int(p[1] // cell)
         for dx in (-1, 0, 1):
             for dz in (-1, 0, 1):
-                for nm, a, b in street_grid.get((gx + dx, gz + dz), ()):
+                for nm, a, b, over in street_grid.get((gx + dx, gz + dz), ()):
                     u = unit(a, b)
                     if abs(u[0] * t[0] + u[1] * t[1]) < 0.85:
                         continue
@@ -529,19 +541,19 @@ def street_signs(elements, frame, road):
                     f = max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / ll))
                     d = math.hypot(p[0] - a[0] - f * (b[0] - a[0]), p[1] - a[1] - f * (b[1] - a[1]))
                     if d < best:
-                        best, name = d, nm
-        return name
+                        best, name, raised = d, nm, over
+        return name, raised
 
     found = []
-    for name, line, main in ways:
+    for name, line, main, _, first, last_node in ways:
         if not main:
             continue
         segs = list(zip(line, line[1:]))
         for j, (a, b) in enumerate(segs):
             u = unit(a, b)
-            if j == 0:  # a street that ends at the route meets it: reach a little past its end
-                a = (a[0] - u[0] * 10, a[1] - u[1] * 10)
-            if j == len(segs) - 1:
+            if j == 0 and free_end(first, name):  # a street that ends at the street ridden meets the route there:
+                a = (a[0] - u[0] * 10, a[1] - u[1] * 10)  # reach a little past its end, as the route is offset
+            if j == len(segs) - 1 and free_end(last_node, name):
                 b = (b[0] + u[0] * 10, b[1] + u[1] * 10)
             near = set()
             for gx in range(int(min(a[0], b[0]) // cell), int(max(a[0], b[0]) // cell) + 1):
@@ -556,20 +568,38 @@ def street_signs(elements, frame, road):
                 cos = t[0] * u[0] + t[1] * u[1]
                 if abs(cos) > math.cos(SIGN_ANGLE):
                     continue  # running along the route, not across it
-                angle = math.atan2(t[0] * u[1] - t[1] * u[0], cos)
-                found.append((along[k] + hit[0] * (along[k + 1] - along[k]), name, angle))
-    found.sort()
-    signs, last, corner = [], {}, -1e9
-    for m, name, angle in found:
-        if name in last and (m - last[name]) % total < SIGN_APART:
+                found.append((along[k] + hit[0] * (along[k + 1] - along[k]), name, u))
+    found.sort(key=lambda f: f[0])
+
+    def same(x, y):  # one street: "M St" (a path beside it) is "M St NE"
+        a, b = short_name(x).split(), short_name(y).split()
+        return bool(a) and bool(b) and (a == b[: len(a)] or b == a[: len(b)])
+
+    kept, last, corner = [], {}, -1e9
+    for m, name, u in found:
+        if name in last and m - last[name] < SIGN_APART:
             continue
         last[name] = m
-        on = ridden(m)
-        a, b = short_name(on).split(), short_name(name).split()
-        if (a and (a == b[: len(a)] or b == a[: len(b)])) or m - corner < SIGN_CORNER:  # "M St" beside "M St NE"
-            continue  # turning onto it, the same street's other carriageway, or a corner that has its sign
+        on, raised = ridden(m)
+        if raised or m - corner < SIGN_CORNER:
+            continue  # the route goes over or under it, or a corner that has its sign
+        if same(ridden(m - 15)[0], name) or same(ridden(m + 15)[0], name):
+            continue  # turning off it or onto it, or the same street's other carriageway
         corner = m
-        signs.append([round((m - SIGN_BEFORE) % total, 1), round(angle, 2), short_name(name), short_name(on)])
+        before = ridden(m - 15)[0]
+        _, t = at_along(m - SIGN_BEFORE)  # the road's direction at the pole, where the blade turns from
+        angle = math.atan2(t[0] * u[1] - t[1] * u[0], t[0] * u[0] + t[1] * u[1])
+        kept.append((m, name, angle, before))
+    while len(kept) > 1:  # across the loop's end: the last crossing may be the first's corner or other carriageway
+        (m0, n0, _, _), (m1, n1, _, _) = kept[0], kept[-1]
+        gap = m0 + total - m1
+        if gap < SIGN_CORNER or (n0 == n1 and gap < SIGN_APART):
+            kept.pop()
+        else:
+            break
+    signs = [
+        [round((m - SIGN_BEFORE) % total, 1), round(a, 2), short_name(nm), short_name(on)] for m, nm, a, on in kept
+    ]
     return sorted(signs)
 
 

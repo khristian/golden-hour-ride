@@ -1,6 +1,7 @@
 // Street signs (scenery.json's signs): a pole on the near corner where the road crosses a main street, with two green
 // blades, the crossing street's name along that street and the name of the street ridden along the road. Only the
-// signs near the rider are built; those left behind are taken down.
+// signs near the rider on the ground are built, so a loop ridden in laps meets the same signs each lap (the builder
+// places them on the road the first lap draws); those left behind are taken down.
 import * as THREE from 'three';
 import { canvas2d } from '../util/dom.js';
 import { scene } from '../render/renderer.js';
@@ -8,11 +9,17 @@ import { real } from '../course/course.js';
 import { LEN, N, alongRoad, at, halfWidth, mkPose } from '../course/road.js';
 import { meshH } from '../course/terrain.js';
 
-const NEAR = 250, // metres along the road: built this close, ahead or behind
+const NEAR = 250, // metres on the ground: built this close to the rider
   FAR = 350, // and taken down beyond this
   BLADE_W = 1.5, // half as big again as a real sign, so it can be read on a screen
   BLADE_H = 0.3;
 const signs = (real?.signs ?? []).map(([m, angle, street, on]) => ({ s: alongRoad(m), angle, street, on, obj: null }));
+const rider = mkPose();
+for (const sign of signs) {
+  at(sign.s, rider);
+  sign.x = rider.p.x;
+  sign.z = rider.p.z;
+}
 
 function blade(text) {
   const [c, g] = canvas2d(512, 108);
@@ -80,8 +87,9 @@ let next = 0;
 export function updateStreetSigns(s, now) {
   if (!signs.length || now < next) return;
   next = now + 0.5;
+  at(s, rider);
   for (const sign of signs) {
-    const d = Math.abs(((((sign.s - s) % LEN) + LEN * 1.5) % LEN) - LEN / 2); // along the loop, either way
+    const d = Math.hypot(sign.x - rider.p.x, sign.z - rider.p.z);
     if (!sign.obj && d < NEAR) sign.obj = build(sign);
     else if (sign.obj && d > FAR) {
       takeDown(sign.obj);

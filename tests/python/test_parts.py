@@ -248,15 +248,21 @@ def test_street_signs():
     road += [[-300, 0, z, 0] for z in range(-200, 0, 10)]
     elements = [
         way("Main Street", "primary", (0, 60), (0, -60)),
-        way("Long Avenue Northeast", "primary", (-300, 6), (300, 6)),  # alongside the road: the street ridden
+        way("Long Avenue Northeast", "primary", (-300, 6), (-150, 6), (300, 6)),  # alongside: the street ridden
         way("Side Road", "residential", (100, 30), (100, -30)),
         way("High Street", "primary", (200, 40), (200, -40), bridge="yes"),
         way("End Street", "secondary", (-150, 50), (-150, 6)),  # stops short of the road: meets it
         way("Hidden Way", "tertiary", (0, -150), (0, -250)),
+        way("Dead End", "secondary", (-50, 40), (-50, 7)),  # stops short of the road, at no junction
+        way("Rail Path", "cycleway", (210, -3), (260, -3), bridge="yes"),  # the route crosses Low Street on a bridge
+        way("Low Street", "primary", (235, 30), (235, -30)),
+        # turning onto a main street: the route's west side runs up Turn Street, which it turns onto from the south
+        way("Turn Street", "primary", (-297, -60), (-297, -260)),  # crossed at the corner, then followed
+        way("Short Cut", "tertiary", (-340, -100), (-260, -100)),  # crosses the route on Turn Street: a sign
     ]
     signs = osm.street_signs(elements, frame, road)
-    assert [s[2:] for s in signs] == [["End St", "Long Ave NE"], ["Main St", "Long Ave NE"]]
-    assert [s[0] for s in signs] == pytest.approx([142, 292], abs=0.5)  # 8 m before each
+    assert [s[2:] for s in signs] == [["End St", "Long Ave NE"], ["Main St", "Long Ave NE"], ["Short Cut", "Turn St"]]
+    assert [s[0] for s in signs[:2]] == pytest.approx([142, 292], abs=0.5)  # 8 m before each
     assert signs[1][1] == pytest.approx(-math.pi / 2, abs=0.02)  # Main Street crosses square to the road
     assert osm.short_name("1st Street Northeast Cycletrack") == "1st St NE"
     assert osm.short_name("Ohio Drive Southwest") == "Ohio Dr SW"
