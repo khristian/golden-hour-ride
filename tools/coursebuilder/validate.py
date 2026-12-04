@@ -136,14 +136,15 @@ def validate_terrain(c, byte_length):
 
 
 def validate_road(c, road):
-    """road.json: [[x, y, z], ...] in metres, inside the terrain."""
+    """road.json: [[x, y, z], ...] in metres, inside the terrain; or [x, y, z, kind] with shared roads (0 the whole
+    road, 1 one lane of a road ridden both ways, 2 a repeat of road already drawn)."""
     if not isinstance(road, list) or len(road) < 4:
         return [f"{c['road']} must list at least 4 points"]
     half = c["terrain"]["size"] / 2
     for i, p in enumerate(road):
-        if not _point(p, 3):
-            return [f"{c['road']}: point {i} must be [x, y, z] in metres"]
-    for i, (x, _, z) in enumerate(road):
+        if not (_point(p, 3) or (_point(p, 4) and p[3] in (0, 1, 2))):
+            return [f"{c['road']}: point {i} must be [x, y, z] in metres, or [x, y, z, kind] with kind 0, 1 or 2"]
+    for i, (x, _, z, *_) in enumerate(road):
         if abs(x) > half or abs(z) > half:
             return [f"{c['road']}: point {i} is outside the terrain"]
     return []

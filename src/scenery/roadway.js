@@ -5,20 +5,24 @@ import { makeRandom } from '../util/random.js';
 import { uRain, uTime } from '../uniforms.js';
 import { MAX_ANISO, scene } from '../render/renderer.js';
 import { imgAsphalt, imgAsphaltN, imgGravel, imgTex } from '../render/textures.js';
-import { LEN, N, P, R } from '../course/road.js';
+import { HIDE, LANE_F, LEN, N, P, R, SHARED, halfWidth } from '../course/road.js';
 import { XMAS } from '../course/course.js';
 
 const rnd = makeRandom('roadway');
 
 const TILES = Math.round(LEN / 12);
+// A strip along the road from offA to offB metres right of the line, dyA and dyB above it. Each argument may be a
+// function of the sample (for shared roads, whose width changes along them).
 function strip(offA, dyA, offB, dyB, uA, uB, vTiles) {
   const pos = new Float32Array((N + 1) * 6),
     uv = new Float32Array((N + 1) * 4),
-    idx = new Uint32Array(N * 6);
+    idx = new Uint32Array(N * 6),
+    args = [offA, dyA, offB, dyB, uA, uB];
   for (let i = 0; i <= N; i++) {
     const j = i % N,
       p = P[j],
       r = R[j];
+    [offA, dyA, offB, dyB, uA, uB] = args.map((a) => (typeof a === 'function' ? a(j) : a));
     pos.set([p.x + r.x * offA, p.y + dyA, p.z + r.z * offA, p.x + r.x * offB, p.y + dyB, p.z + r.z * offB], i * 6);
     uv.set([uA, (i / N) * vTiles, uB, (i / N) * vTiles], i * 4);
     if (i < N) idx.set([2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2], i * 6);
@@ -138,8 +142,29 @@ function wetTex() {
 const asphaltMap = asphaltTex();
 const asphaltNormal = imgTex(imgAsphaltN);
 asphaltNormal.repeat.set(7 / 3, 4);
+// Shared roads: one lane draws the right half of the road (the texture from u 0.5), so the two directions meet at the
+// centre line; a road ridden again draws nothing (no width), the first pass having drawn it.
+const shown = (i) => 1 - HIDE[i];
+const roadGeo = SHARED
+  ? strip(
+      (i) => -halfWidth(i) * shown(i),
+      0,
+      (i) => halfWidth(i) * shown(i),
+      0,
+      (i) => 0.5 * LANE_F[i],
+      1,
+      TILES,
+    )
+  : strip(-3.5, 0, 3.5, 0, 0, 1, TILES);
+if (SHARED) {
+  // how much of a lane each vertex is: the shader paints the centre line solid there, as the two directions' dashes
+  // wouldn't line up
+  const lane = new Float32Array((N + 1) * 2);
+  for (let i = 0; i <= N; i++) lane.fill(LANE_F[i % N], i * 2, i * 2 + 2);
+  roadGeo.setAttribute('lane', new THREE.BufferAttribute(lane, 1));
+}
 export const road = new THREE.Mesh(
-  strip(-3.5, 0, 3.5, 0, 0, 1, TILES),
+  roadGeo,
   new THREE.MeshStandardMaterial({
     map: asphaltMap,
     roughnessMap: wetTex(),
@@ -157,11 +182,20 @@ road.material.onBeforeCompile = (s) => {
   s.uniforms.uTime = uTime;
   s.uniforms.uRain = uRain;
   s.vertexShader =
+    (SHARED ? 'attribute float lane; varying float vLane;\n' : '') +
     'varying vec3 vWp;\n' +
     s.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.)).xyz;',
+      '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.)).xyz;' + (SHARED ? ' vLane = lane;' : ''),
     );
+  if (SHARED)
+    s.fragmentShader =
+      'varying float vLane;\n' +
+      s.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+    if (vLane > 0.5 && vMapUv.x < 0.507) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.72, 0.64), 0.92);`,
+      );
   s.fragmentShader =
     `uniform float uTime, uRain; varying vec3 vWp;
     vec2 rip(vec2 p, float t){
@@ -208,7 +242,32 @@ function shoulderTex() {
   return t;
 }
 const shoulderMat = new THREE.MeshStandardMaterial({ map: shoulderTex(), roughness: 1 });
-for (const g of [strip(-6.8, -0.72, -3.5, 0.005, 1, 0, LEN / 5), strip(3.5, 0.005, 6.8, -0.72, 0, 1, LEN / 5)]) {
+// Shared roads: the verges follow the road's edge; the left one goes where the line runs in a lane (the other lane is
+// there), and both go where the road is drawn by another pass.
+const right = SHARED
+  ? strip(
+      (i) => halfWidth(i) * shown(i),
+      0.005,
+      (i) => (halfWidth(i) + 3.3) * shown(i),
+      (i) => -0.72 * shown(i),
+      0,
+      1,
+      LEN / 5,
+    )
+  : strip(3.5, 0.005, 6.8, -0.72, 0, 1, LEN / 5);
+const leftShown = (i) => shown(i) * (1 - LANE_F[i]);
+const left = SHARED
+  ? strip(
+      (i) => -halfWidth(i) - 3.3 * leftShown(i),
+      (i) => -0.72 * leftShown(i),
+      (i) => -halfWidth(i),
+      0.005,
+      1,
+      0,
+      LEN / 5,
+    )
+  : strip(-6.8, -0.72, -3.5, 0.005, 1, 0, LEN / 5);
+for (const g of [left, right]) {
   const m = new THREE.Mesh(g, shoulderMat);
   m.receiveShadow = true;
   scene.add(m);

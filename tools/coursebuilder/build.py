@@ -18,7 +18,7 @@ from .dtm import Dtm
 from .frame import choose_crs, crs_name, square_around
 from .gpx import read_gpx
 from .road import across_bridges, climb, smooth, steepest, surface_heights
-from .route import STEP, make_loop
+from .route import STEP, drop_repeats, folds_back, make_loop, make_out_and_back, make_shared
 
 ROAD_EVERY = 3  # keep every third 5 m point: the ride's road line has a point every 15 m
 SPARSE = 150  # GPX points further apart than this on average are probably turns, not a track
@@ -41,6 +41,7 @@ class Options:
     osm: bool = True
     margin: float = 1300
     close: bool = False
+    shared_roads: bool = False
     sheep_above: float | None = None
     stooks_below: float | None = None
     smoke: list = field(default_factory=list)  # [(lat, lon), ...]
@@ -97,6 +98,8 @@ def command_line(o, route):
         a += ["--margin", _num(o.margin)]
     if o.close:
         a.append("--close")
+    if o.shared_roads:
+        a.append("--shared-roads")
     if o.start:
         a += ["--start", _num(o.start)]
     if o.keep_route:
@@ -150,9 +153,22 @@ def build(o, log=print):
                 f"warning: the GPX's points are {spacing:.0f} m apart on average, so the road is drawn straight "
                 "between them: is it a list of turns (a route) rather than a track? Export the track if you can."
             )
-        line, gap = make_loop(raw, close=o.close)
-        if gap > STEP:
-            log(f"the route's ends were {gap:.0f} m apart; joined")
+        if o.shared_roads:
+            if o.close:
+                raise BuildError("--close can't be used with --shared-roads: the route must finish where it started")
+            if folds_back(drop_repeats(raw)):  # out and back: turning circles at each end
+                line, kind, level, dense = make_out_and_back(raw)
+            else:
+                line, kind, level, dense = make_shared(raw)
+            log(
+                f"shared roads: {kind.count(1) * STEP / 1000:.1f} km in lanes (ridden both ways), "
+                f"{kind.count(2) * STEP / 1000:.1f} km ridden again (drawn once)"
+            )
+        else:
+            line, gap = make_loop(raw, close=o.close)
+            kind, level, dense = [0] * len(line), [(-1, 0.0)] * len(line), [False] * len(line)
+            if gap > STEP:
+                log(f"the route's ends were {gap:.0f} m apart; joined")
         frame = square_around(line, crs, o.margin)
         log(f"loop: {len(line) * STEP / 1000:.2f} km; terrain {frame.size} m square, {frame.cells} cells")
 
@@ -176,6 +192,9 @@ def build(o, log=print):
         if crossed:
             log(f"road: drawn straight across {crossed} bridge{'s' if crossed > 1 else ''} (from OpenStreetMap)")
     heights = smooth(heights)
+    for k, (j, w) in enumerate(level):  # a road ridden again is as high as the first time, from lane to lane
+        if j >= 0:
+            heights[k] += (heights[j] - heights[k]) * w
     up, down = steepest(heights, STEP)
     log(
         f"road: {min(heights):.1f} to {max(heights):.1f} m; climbing {climb(heights):.0f} m; "
@@ -183,9 +202,12 @@ def build(o, log=print):
     )
 
     road = []
-    for k in range(0, len(line), ROAD_EVERY):
+    for k in range(len(line)):
+        own = level[k][0] if level[k][1] >= 1 else k  # a later pass keeps the points the first keeps: the same curve
+        if own % ROAD_EVERY and not dense[k]:  # and every point round a turning circle, so the curve can follow it
+            continue
         x, z = frame.local(*line[k])
-        road.append([round(x, 2), round(heights[k], 2), round(z, 2)])
+        road.append([round(x, 2), round(heights[k], 2), round(z, 2)] + ([kind[k]] if o.shared_roads else []))
 
     credits = [{"text": o.heights_credit, "licence": o.heights_licence}]
     if o.heights_url:

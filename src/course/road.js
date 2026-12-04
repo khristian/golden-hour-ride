@@ -20,6 +20,50 @@ export const P = curve.getSpacedPoints(N).slice(0, N);
 export const T = P.map((_, i) => new V3().subVectors(P[(i + 1) % N], P[(i - 1 + N) % N]).normalize());
 export const R = T.map((t) => new V3(-t.z, 0, t.x).normalize());
 
+// Shared roads (road points with a fourth number): where the route rides a road both ways, the line runs down the
+// right-hand lane and draws only that half of the road (LANE_F 1); where it rides a road again, it isn't drawn at all
+// (HIDE 1). Both are 0 on an ordinary course, and ease between over about 40 m.
+export const LANE_F = new Float32Array(N),
+  HIDE = new Float32Array(N);
+export const SHARED = !!real && real.road.some((p) => p.length > 3);
+if (SHARED) {
+  const lane = new Float32Array(N),
+    hide = new Float32Array(N),
+    n = ctrl.length;
+  for (let i = 0; i < N; i++) {
+    const t = curve.getUtoTmapping(i / N) * n,
+      a = Math.floor(t) % n,
+      b = (a + 1) % n,
+      k = t - Math.floor(t),
+      ka = real.road[a][3] ?? 0,
+      kb = real.road[b][3] ?? 0;
+    lane[i] = (ka === 1) * (1 - k) + (kb === 1) * k;
+    hide[i] = (ka === 2) * (1 - k) + (kb === 2) * k;
+  }
+  const W = 13; // samples either side: about 40 m in all, as the builder moves a pass into its lane
+  for (let i = 0; i < N; i++) {
+    let l = 0,
+      h = 0;
+    for (let d = -W; d <= W; d++) {
+      const j = (i + d + N) % N;
+      l += lane[j];
+      h += hide[j];
+    }
+    LANE_F[i] = l / (2 * W + 1);
+    HIDE[i] = h / (2 * W + 1);
+  }
+}
+// How far the drawn road reaches either side of the line at sample i (3.5 m: half a two-lane road; 1.75 m: one lane).
+export const halfWidth = (i) => 3.5 - 1.75 * LANE_F[i];
+// Where the rider rides across the road at distance s, in metres right of the line: `usual` on an ordinary course (the
+// ride's own lane); on shared roads, which keep to the right, the right-hand lane: 1.75 m right of a two-lane road's
+// middle, and on the line where it runs down a lane.
+export function laneAt(s, usual) {
+  if (!SHARED) return usual;
+  const i = Math.floor(((((s % LEN) + LEN) % LEN) / LEN) * N) % N;
+  return 1.75 * (1 - LANE_F[i]);
+}
+
 export function at(s, out) {
   const f = ((((s % LEN) + LEN) % LEN) / LEN) * N;
   const i = Math.floor(f) % N,

@@ -15,6 +15,8 @@ You need a GPX file of the loop: a track, or a route.
 
 The course must be a **loop**: finish where you started. If the ends are more than 50 m apart the builder stops; pass `--close` to join them with a straight line, which is fine for a short gap on the same road.
 
+**A ride that uses some roads more than once** (out to a loop and back the same way, out and back, or laps): pass `--shared-roads`. Each road is then drawn once: a road ridden both ways has a lane each way, and a lap ridden again lies exactly on the first. If the route goes out and comes back the same way, it should end where it turned off at the start, not at your door: the builder adds a turning circle there. Without the option the builder stops on an out-and-back, and drops shorter out-and-back spurs.
+
 Long loops make large courses. Up to about 25 km works well; the terrain square grows with the loop's extent.
 
 ## 2. The DTM
@@ -85,6 +87,7 @@ Other options (`build --help` lists them all):
 | `--smoke LAT,LON`                 | Smoke from the steepest ground near a point, such as a quarry. Repeatable.                   |
 | `--buildings`                     | Draw the buildings from OpenStreetMap, away from the road: for a modern town or city.        |
 | `--margin METRES`                 | Terrain around the route (1300). Smaller for a long loop or a DTM that doesn't reach so far. |
+| `--shared-roads`                  | The route rides some roads more than once: draw each once, a lane each way. See above.       |
 | `--description TEXT`              | A sentence for the course file.                                                              |
 | `--imagery FILE...`               | A photo of the ground from above, shown in the distance. See below.                          |
 

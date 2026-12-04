@@ -59,5 +59,8 @@ def test_folder_problems_are_reported(tmp_path):
         "road.json: point 3 is outside the terrain",
         "scenery.json: trees must be a list of 2-number entries",
     ]
+    (folder / "road.json").write_text("[[0, 1, 0, 1], [10, 1, 0, 2], [10, 1, 10, 0], [0, 1, 9, 5]]")
+    assert "road.json: point 3 must be" in " ".join(validate_folder(folder))
+    (folder / "road.json").write_text("[[0, 1, 0, 1], [10, 1, 0, 2], [10, 1, 10, 0], [0, 1, 9, 1]]")
     (folder / "scenery.json").write_text('{"water": "AAAA"}')
     assert "scenery.json: water must be" in " ".join(validate_folder(folder))
