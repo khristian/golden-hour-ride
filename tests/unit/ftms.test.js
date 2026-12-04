@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { simParams, trainerGrade, OP_SIM } from '../../src/devices/ftms.js';
+import { restGrade, simParams, trainerGrade, OP_SIM } from '../../src/devices/ftms.js';
 
 const bytes = (view) => [...new Uint8Array(view.buffer)];
 
@@ -27,4 +27,14 @@ test('the trainer feels the hills setting on climbs, and half of it on descents'
 test('gradients beyond 20 % are capped before scaling', () => {
   assert.equal(trainerGrade(30, 1), 20);
   assert.equal(trainerGrade(-30, 1), -10);
+});
+
+test('with nobody pedalling for five seconds the trainer is asked for a gentle climb, so its flywheel winds down', () => {
+  assert.equal(restGrade(-6, 0.5, 6000), 8);
+  assert.equal(restGrade(10, 0.5, 6000), 10); // already steeper: left alone
+});
+
+test('freewheeling for a moment, or riding with hills off, leaves the gradient alone', () => {
+  assert.equal(restGrade(-6, 0.5, 3000), -6);
+  assert.equal(restGrade(0, 0, 60000), 0);
 });

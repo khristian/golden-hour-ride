@@ -34,8 +34,10 @@ If a course is broken, `course.js` puts the reason in place of the loading messa
 | `render/*`           | Renderer and camera, textures, sky and sun, post-processing (bloom, light shafts, lens), and the quality levels.                                   |
 | `weather.js`         | The weathers and the change from one to another.                                                                                                   |
 | `physics.js`         | Speed from power and gradient. Pure: no DOM, no Three.js, unit-tested.                                                                             |
-| `devices/ftms.js`    | Smart trainer messages (Bluetooth FTMS). Pure, unit-tested.                                                                                        |
-| `devices/trainer.js` | The Bluetooth connection: power in, gradient out, reconnects.                                                                                      |
+| `devices/ftms.js`    | Smart trainer messages (Bluetooth FTMS), and the gradient asked for once nobody is pedalling. Pure, unit-tested.                                   |
+| `devices/fec.js`     | Tacx's ANT+ FE-C messages over Bluetooth, for trainers without FTMS. Pure, unit-tested.                                                            |
+| `devices/cadence.js` | Cadence from Cycling Power crank data or FTMS Indoor Bike Data, and which source to keep. Pure, unit-tested.                                       |
+| `devices/trainer.js` | The Bluetooth connection: power and cadence in, gradient out (FTMS or FE-C), reconnects.                                                           |
 | `ui/*`               | Keys and buttons, the course menu and map, the ride log, voice commands, and the drop-down panels.                                                 |
 | `state.js`           | The ride's state (`st`), shared by the controls, the loop and the tests as `window.ride`.                                                          |
 | `ride.js`            | The frame loop: speed, camera, nearby grass, drawing.                                                                                              |
@@ -95,12 +97,12 @@ Each frame, `ride.js`:
 
 ## Tests
 
-| Suite                 | Runs                                                                                             | Where          |
-| --------------------- | ------------------------------------------------------------------------------------------------ | -------------- |
-| `tests/unit/`         | `npm test`: physics, FTMS, options, random streams, the validator, every course's data           | CI and locally |
-| `tests/python/`       | `pytest`: the builder against synthetic DTMs whose answers are known; the shared validator cases | CI and locally |
-| `tests/visual/`       | `npm run test:visual`: three screenshots compared pixel for pixel                                | locally        |
-| `tests/perf/`         | `node tests/perf/measure.js`: frame rate and draw counts on the real graphics chip               | locally        |
-| `test_leckhampton.py` | Rebuilds Leckhampton from Environment Agency LiDAR and compares; needs `COURSEBUILDER_NETWORK=1` | locally        |
+| Suite                 | Runs                                                                                                  | Where          |
+| --------------------- | ----------------------------------------------------------------------------------------------------- | -------------- |
+| `tests/unit/`         | `npm test`: physics, FTMS, FE-C, cadence, options, random streams, the validator, every course's data | CI and locally |
+| `tests/python/`       | `pytest`: the builder against synthetic DTMs whose answers are known; the shared validator cases      | CI and locally |
+| `tests/visual/`       | `npm run test:visual`: three screenshots compared pixel for pixel                                     | locally        |
+| `tests/perf/`         | `node tests/perf/measure.js`: frame rate and draw counts on the real graphics chip                    | locally        |
+| `test_leckhampton.py` | Rebuilds Leckhampton from Environment Agency LiDAR and compares; needs `COURSEBUILDER_NETWORK=1`      | locally        |
 
 The screenshot set stays at three (the valley, Christmas, Leckhampton): it checks the renderer, not the courses. New courses are covered by the data checks, which cost almost nothing however many there are.

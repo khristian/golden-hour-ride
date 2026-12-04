@@ -164,6 +164,10 @@ function tick() {
     $('h-sp').textContent = (st.v * 3.6).toFixed(1);
     $('h-gr').textContent = (st.grade >= 0 ? '+' : '') + st.grade.toFixed(1);
     $('h-di').textContent = (st.dist / 1000).toFixed(2);
+    // cadence shows once a trainer sends it, and goes away if it stops for a few seconds (or the trainer drops out)
+    const cadence = st.cadenceAt && performance.now() - st.cadenceAt < 4000;
+    $('h-cad').hidden = !cadence;
+    if (cadence) $('h-ca').textContent = Math.round(st.cadence);
   }
 
   updateMap(st.s);

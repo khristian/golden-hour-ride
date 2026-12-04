@@ -2,7 +2,8 @@
 import { CRR, DRAG } from '../physics.js';
 
 export const FTMS = 0x1826,
-  FTMS_POINT = 0x2ad9; // service, and its Fitness Machine Control Point
+  FTMS_POINT = 0x2ad9, // service, and its Fitness Machine Control Point
+  FTMS_BIKE = 0x2ad2; // and its Indoor Bike Data
 export const OP_CONTROL = 0x00,
   OP_SIM = 0x11,
   OP_REPLY = 0x80,
@@ -46,3 +47,14 @@ export function simParams(gradePct) {
 
 // the gradient the trainer is asked for: the road's, capped at 20 %, scaled by the hills setting (descents by half that)
 export const trainerGrade = (grade, hills) => Math.max(-20, Math.min(20, grade)) * (grade > 0 ? hills : hills * 0.5);
+
+// A trainer with a motor (the Tacx NEO) spins its flywheel by itself on a descent, and on the flat lets it coast as long
+// as a real bike would. Once nobody is pedalling (no power for five seconds, or none yet) it would run on with nobody on
+// the pedals, so then it is asked for a gentle climb and winds down in a few seconds; the road comes back with the
+// first pedal stroke. Five seconds, so a moment's freewheeling on a descent is left alone; never with hills off,
+// where the rider has asked for no climbs at all.
+export const REST_AFTER = 5000,
+  REST_GRADE = 8,
+  PEDAL_W = 20; // below this, nobody is pedalling
+export const restGrade = (g, hills, sincePedalled) =>
+  hills > 0 && sincePedalled > REST_AFTER ? Math.max(g, REST_GRADE) : g;

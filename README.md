@@ -34,6 +34,8 @@ This fork started from the original's commit of 22 November 2026 ("Add MIT licen
 - **The ground from above**: on a course with a photo, the ground beyond 60–80 m takes its colour from it, toned to the evening light, so the distance shows real fields, forest, lakes and towns where it used to be a smooth green ([#21](https://github.com/PurringRubyMachine/golden-hour-ride/pull/21)).
 - **A course map**: the loop from above with you on it as a red dot, the height profile, and where you are on the loop ([#16](https://github.com/PurringRubyMachine/golden-hour-ride/pull/16)).
 - The trainer button explains why Bluetooth is missing (it is switched off by default in Chrome on Linux) instead of asking for Chrome ([#7](https://github.com/PurringRubyMachine/golden-hour-ride/pull/7)).
+- **Tacx trainers without FTMS** (the NEO 2 Smart, Flux, Vortex and others) take the gradient too, by ANT+ FE-C over Bluetooth. A motor trainer's flywheel winds down once you stop pedalling, instead of running on by itself. A trainer paired before this change is asked to be picked again from the list, so the browser lets the ride send it the gradient.
+- **Cadence** from the trainer, in rpm beside the watts, once the trainer sends it.
 - The unfinished Starry weather is removed ([#12](https://github.com/PurringRubyMachine/golden-hour-ride/pull/12)).
 
 **For contributors**
@@ -51,7 +53,7 @@ This fork started from the original's commit of 22 November 2026 ("Add MIT licen
 - Skip forward and back 250 m with the arrow keys.
 - A course map in the corner: the loop from above with you on it, the height profile, and where you are on the loop ("17.4 of 41.1 km", from the course's beginning). The Map button or the M key turns it off and on; the choice is kept in the browser.
 - Hide everything on screen for a clean view: the Hide info button, the H key, or say "hide". Press H, click, or say "show" to bring it back.
-- Power from a slider, or from a Bluetooth trainer (Chrome or Edge; on Linux, first turn on _Experimental Web Platform features_ at `chrome://flags` — the trainer button explains if Bluetooth is missing). If the trainer supports resistance control (FTMS), the ride also sends it the road gradient, so climbs feel harder; the button shows "Trainer: power and gradient" or "Trainer: power only". The trainer feels half the road gradient by default; the − and + buttons beside the trainer button change that in steps of 10 %, from off to the full gradient, and the choice is kept in the browser (`?hills=` sets it for one visit). With voice on, say "easier" or "harder" to move it by 20 %, "flat" for off, or "full" for all of it. The last trainer is remembered: the button reads "Reconnect trainer" and rejoins it without the browser's device list where Chrome allows that, and a dropped connection is retried automatically.
+- Power from a slider, or from a Bluetooth trainer (Chrome or Edge; on Linux, first turn on _Experimental Web Platform features_ at `chrome://flags` — the trainer button explains if Bluetooth is missing). If the trainer supports resistance control (FTMS, or Tacx's FE-C over Bluetooth on trainers without FTMS), the ride also sends it the road gradient, so climbs feel harder; the button shows "Trainer: power and gradient" or "Trainer: power only". The trainer feels half the road gradient by default; the − and + buttons beside the trainer button change that in steps of 10 %, from off to the full gradient, and the choice is kept in the browser (`?hills=` sets it for one visit). With voice on, say "easier" or "harder" to move it by 20 %, "flat" for off, or "full" for all of it. The last trainer is remembered: the button reads "Reconnect trainer" and rejoins it without the browser's device list where Chrome allows that, and a dropped connection is retried automatically.
 - Quality: Auto, Low, Medium or High (the Quality button, kept in the browser; `?quality=` for one visit). Auto starts at Medium on built-in graphics and High otherwise, and steps down if the ride isn't smooth; it remembers where it settled. Low runs at 60 fps on a laptop's built-in Intel graphics.
 - Descents count half in the speed model and the rider brakes above 54 km/h, so downhill speed stays sensible.
 
@@ -165,7 +167,7 @@ For a route in England, `fetch-ea --route my-loop.gpx --out dtm/` downloads Envi
   - `course/` – loading and checking a course, the road line and the ground
   - `scenery/` – road surface, grass, trees, buildings, clouds and the rest
   - `render/` – renderer, textures, sky and post-processing
-  - `devices/` – smart trainers (FTMS)
+  - `devices/` – smart trainers (FTMS, and Tacx FE-C), and cadence
   - `ui/` – controls, course menu and map, ride log and voice
   - `physics.js` – the speed model; `weather.js`; `ride.js` – the frame loop
 - `styles/` – the page's CSS.

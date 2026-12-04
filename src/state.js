@@ -16,6 +16,8 @@ export const st = {
   target: 220,
   dist: 0,
   trainer: false,
+  cadence: 0, // rpm, from a trainer; cadenceAt: when it last sent it (0: never)
+  cadenceAt: 0,
   frame: 0,
   pending: 0,
   grade: 0,
