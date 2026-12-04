@@ -110,11 +110,12 @@ At least 4 points; every point must be inside the terrain square.
 
 `scenery.options`, all optional:
 
-| Option        | Meaning                                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| `sheepAbove`  | Pastoral: sheep graze beside the road where it is above this height, in metres.                           |
-| `stooksBelow` | Pastoral: hay fields line the road where it is below this height.                                         |
-| `smoke`       | `[[x, z], ...]`: smoke rises from the steepest ground within about 260 m of each point, such as a quarry. |
+| Option        | Meaning                                                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `sheepAbove`  | Pastoral: sheep graze beside the road where it is above this height, in metres.                                   |
+| `stooksBelow` | Pastoral: hay fields line the road where it is below this height.                                                 |
+| `smoke`       | `[[x, z], ...]`: smoke rises from the steepest ground within about 260 m of each point, such as a quarry.         |
+| `buildings`   | `true` to draw scenery.json's buildings (beyond 150 m of the road, where simple shapes hold up). Default `false`. |
 
 ### scenery.json
 
@@ -127,7 +128,7 @@ Optional, and every key in it is optional. All positions are local metres.
 | `lines`     | `[x1, z1, x2, z2, kind]`                    | A piece of hedge (`kind` 0) or wall (`kind` 1), up to about 6 m long.                                                                                                                   |
 | `woods`     | base64 text                                 | Woodland: one bit per terrain grid point, in terrain.bin's order, least significant bit first, base64-encoded. Woods are filled with trees. An empty string means none.                 |
 
-Note: the app doesn't draw buildings yet. They're switched off for Leckhampton's 19th-century look (`SHOW_TOWN` in `src/scenery/buildings.js`), and for now they only keep trees off them. They're kept in the data so that a future scenery style can draw them.
+Note: buildings are drawn only where `scenery.options.buildings` is `true`, as simple blocks with hipped or flat roofs, and none within 150 m of the road. Leckhampton leaves them off for its 19th-century look; there they only keep trees off them. The builder keeps buildings within 700 m of the road, and taller ones (20 m or more) anywhere in the square, since they show over the horizon.
 
 ## ground.jpg
 

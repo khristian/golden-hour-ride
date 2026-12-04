@@ -83,6 +83,11 @@ def parser():
         help="smoke rises from the steepest ground near here, such as a quarry (repeatable)",
     )
     b.add_argument(
+        "--buildings",
+        action="store_true",
+        help="draw the buildings from OpenStreetMap, away from the road (a modern place; off for Leckhampton's 1800s)",
+    )
+    b.add_argument(
         "--osm",
         action=argparse.BooleanOptionalAction,
         default=True,
