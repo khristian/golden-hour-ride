@@ -167,7 +167,7 @@ def validate_road(c, road):
 
 
 def validate_scenery(c, sc):
-    """scenery.json: buildings, trees, lines and the woodland, water and golf masks, all optional."""
+    """scenery.json: buildings, trees, lines, street signs and the woodland, water and golf masks, all optional."""
     name = c["scenery"]["file"]
     if not _obj(sc):
         return [f"{name} must be an object"]
@@ -175,6 +175,20 @@ def validate_scenery(c, sc):
     for key, n in (("buildings", 7), ("trees", 2), ("lines", 5)):
         if key in sc and not (isinstance(sc[key], list) and all(_point(p, n) for p in sc[key])):
             bad.append(f"{name}: {key} must be a list of {n}-number entries")
+
+    def sign(s):
+        return (
+            isinstance(s, list)
+            and len(s) == 4
+            and _num(s[0])
+            and s[0] >= 0
+            and _num(s[1])
+            and _text(s[2])
+            and isinstance(s[3], str)
+        )
+
+    if "signs" in sc and not (isinstance(sc["signs"], list) and all(sign(s) for s in sc["signs"])):
+        bad.append(f"{name}: signs must be a list of [metres along the road, angle, street, street ridden]")
     chars = 4 * math.ceil(math.ceil((c["terrain"]["cells"] + 1) ** 2 / 8) / 3)
     for key in ("woods", "water", "golf", "fairway"):
         w = sc.get(key)

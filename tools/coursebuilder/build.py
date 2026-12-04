@@ -39,6 +39,7 @@ class Options:
     start: float = 0
     scenery_style: str = "plain"
     buildings: bool = False
+    street_signs: bool = False
     osm: bool = True
     margin: float = 1300
     close: bool = False
@@ -99,6 +100,8 @@ def command_line(o, route):
         a += ["--marker", "|".join([title, f"{lat},{lon}", *([str(laps)] if laps else [])])]
     if o.buildings:
         a.append("--buildings")
+    if o.street_signs:
+        a.append("--street-signs")
     if not o.osm:
         a.append("--no-osm")
     if o.margin != 1300:
@@ -140,6 +143,8 @@ def build(o, log=print):
     """Build a course. Returns a summary of what was built; raises BuildError if the inputs won't do."""
     if o.imagery and not (o.imagery_credit and o.imagery_licence):
         raise BuildError("imagery needs a credit and a licence (--imagery-credit, --imagery-licence)")
+    if o.street_signs and not o.osm:
+        raise BuildError("--street-signs needs OpenStreetMap: leave out --no-osm")
     latlon = read_gpx(o.route)
     log(f"route: {len(latlon)} points from {o.route}")
 
@@ -295,6 +300,9 @@ def build(o, log=print):
         if wet:
             scenery["water"] = water
             log(f"scenery: water over {wet * (frame.size / frame.cells) ** 2 / 1e6:.2f} km²")
+        if o.street_signs:
+            scenery["signs"] = osm.streets(frame, road, o.cache_dir)
+            log(f"scenery: {len(scenery['signs'])} street signs")
         golf, fairway, greens = osm.golf(frame, road_xz, o.cache_dir)
         credits.append(dict(osm.CREDIT))
         if greens:

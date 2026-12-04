@@ -103,6 +103,19 @@ test('scenery entries and the woodland, water and golf masks are checked', () =>
   assert.deepEqual(validateScenery(survey(), { water: '' }), []);
   assert.match(validateScenery(survey(), { water: 'AAAA' }).join(), /water/);
   assert.match(validateScenery(survey(), { water: 7 }).join(), /water/);
+  // street signs: where, the crossing street's angle, its name, and the street ridden (which may be unknown)
+  assert.deepEqual(
+    validateScenery(survey(), {
+      signs: [
+        [120.5, 1.57, 'K St NE', 'First St NE'],
+        [300, -1.2, 'M St', ''],
+      ],
+    }),
+    [],
+  );
+  assert.match(validateScenery(survey(), { signs: [[120, 1.57, '', 'First St']] }).join(), /signs/);
+  assert.match(validateScenery(survey(), { signs: [[-1, 1.57, 'K St', '']] }).join(), /signs/);
+  assert.match(validateScenery(survey(), { signs: [[1, 1.57, 'K St']] }).join(), /signs/);
   // golf courses and their fairways: the same again
   assert.deepEqual(validateScenery(survey(), { golf: 'A'.repeat(chars), fairway: '' }), []);
   assert.match(validateScenery(survey(), { golf: 'AAAA' }).join(), /golf/);

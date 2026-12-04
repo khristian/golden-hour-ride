@@ -232,6 +232,42 @@ def test_golf_masks(monkeypatch):
     assert osm.golf(frame, road, "unused") == ("", "", 0)
 
 
+def test_street_signs():
+    """A sign where the drawn road crosses or meets a main street, with the street ridden: none for minor streets,
+    bridges, streets running alongside, or road drawn by another pass."""
+    frame = Frame(CRS.from_user_input(UTM), 500_000, 5_700_000, 1000)
+    to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
+
+    def way(name, kind, *pts, **tags):
+        geom = [dict(zip(("lon", "lat"), to_ll.transform(500_000 + x, 5_700_000 - z))) for x, z in pts]
+        return {"type": "way", "tags": {"name": name, "highway": kind, **tags}, "geometry": geom}
+
+    # a loop: east along z = 0, north, west along z = -200 (drawn by another pass in its middle), and back south
+    road = [[x, 0, 0, 0] for x in range(-300, 300, 10)] + [[300, 0, z, 0] for z in range(0, -200, -10)]
+    road += [[x, 0, -200, 2 if -100 <= x <= 100 else 0] for x in range(300, -300, -10)]
+    road += [[-300, 0, z, 0] for z in range(-200, 0, 10)]
+    elements = [
+        way("Main Street", "primary", (0, 60), (0, -60)),
+        way("Long Avenue Northeast", "primary", (-300, 6), (-150, 6), (300, 6)),  # alongside: the street ridden
+        way("Side Road", "residential", (100, 30), (100, -30)),
+        way("High Street", "primary", (200, 40), (200, -40), bridge="yes"),
+        way("End Street", "secondary", (-150, 50), (-150, 6)),  # stops short of the road: meets it
+        way("Hidden Way", "tertiary", (0, -150), (0, -250)),
+        way("Dead End", "secondary", (-50, 40), (-50, 7)),  # stops short of the road, at no junction
+        way("Rail Path", "cycleway", (210, -3), (260, -3), bridge="yes"),  # the route crosses Low Street on a bridge
+        way("Low Street", "primary", (235, 30), (235, -30)),
+        # turning onto a main street: the route's west side runs up Turn Street, which it turns onto from the south
+        way("Turn Street", "primary", (-297, -60), (-297, -260)),  # crossed at the corner, then followed
+        way("Short Cut", "tertiary", (-340, -100), (-260, -100)),  # crosses the route on Turn Street: a sign
+    ]
+    signs = osm.street_signs(elements, frame, road)
+    assert [s[2:] for s in signs] == [["End St", "Long Ave NE"], ["Main St", "Long Ave NE"], ["Short Cut", "Turn St"]]
+    assert [s[0] for s in signs[:2]] == pytest.approx([142, 292], abs=0.5)  # 8 m before each
+    assert signs[1][1] == pytest.approx(-math.pi / 2, abs=0.02)  # Main Street crosses square to the road
+    assert osm.short_name("1st Street Northeast Cycletrack") == "1st St NE"
+    assert osm.short_name("Ohio Drive Southwest") == "Ohio Dr SW"
+
+
 # --- JSON layout
 
 
