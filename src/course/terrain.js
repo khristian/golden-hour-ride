@@ -1,7 +1,7 @@
 // The ground: heights, colours, rock and snow.
 import * as THREE from 'three';
 import { fbm, ridged, smooth } from '../util/noise.js';
-import { uSunAmt } from '../uniforms.js';
+import { uSunAmt, uTime } from '../uniforms.js';
 import { scene } from '../render/renderer.js';
 import { imgGrass, imgGrassN, imgRock, imgTex } from '../render/textures.js';
 import { sunDir, sunFlat } from '../render/sky.js';
@@ -174,6 +174,30 @@ tGeo.computeVertexNormals();
     }
   tGeo.setAttribute('aWood', new THREE.BufferAttribute(wood, 1));
 }
+// Water (scenery.json's mask: lakes and rivers), per grid point, softened over its neighbours like the woods. It is
+// drawn on the ground itself, which in a DTM is the water's flat surface: dark, smooth and still, so it mirrors the
+// sky and the sun's glint, with a light ripple. Courses without water draw the ground exactly as before.
+const WATER = !!real?.hasWater;
+if (WATER) {
+  const raw = new Float32Array(TW * TW),
+    water = new Float32Array(TW * TW);
+  for (let k = 0; k < TW * TW; k++) raw[k] = real.water(tPos[k * 3], tPos[k * 3 + 2]) ? 1 : 0;
+  for (let iz = 0; iz < TW; iz++)
+    for (let ix = 0; ix < TW; ix++) {
+      let sum = 0,
+        n = 0;
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const jx = ix + dx,
+            jz = iz + dz;
+          if (jx < 0 || jz < 0 || jx > TG || jz > TG) continue;
+          sum += raw[jz * TW + jx];
+          n++;
+        }
+      water[iz * TW + ix] = sum / n;
+    }
+  tGeo.setAttribute('aWater', new THREE.BufferAttribute(water, 1));
+}
 const rockMap = imgTex(imgRock, true);
 
 // The ground from above (course.imagery, a photo covering the terrain square, north at the top): it takes over the
@@ -251,6 +275,34 @@ terrainMat.onBeforeCompile = (s) => {
         (PHOTO ? `\n vPhotoUv = (position.xz + ${(TS / 2).toFixed(1)}) / ${TS.toFixed(1)};` : ''),
     );
   if (PHOTO) s.vertexShader = 'varying vec2 vPhotoUv;\n' + s.vertexShader;
+  if (WATER) {
+    s.uniforms.uTime = uTime;
+    s.vertexShader =
+      'attribute float aWater; varying float vWater; varying vec2 vWaterXz;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n vWater = aWater; vWaterXz = position.xz;',
+      );
+    s.fragmentShader =
+      'uniform float uTime; varying float vWater; varying vec2 vWaterXz;\n' +
+      s.fragmentShader
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+    float wa = smoothstep(0.3, 0.7, vWater);                                            // a firm bank, not a 20 m blur
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.022, 0.026), wa);             // deep water: almost all its light is reflected sky
+    roughnessFactor = mix(roughnessFactor, 0.07, wa);`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+    vec2 wq = vWaterXz;
+    vec2 rip = vec2(sin(wq.x * 0.83 + wq.y * 0.31 + uTime * 1.1) + 0.6 * sin(wq.x * 2.1 - wq.y * 1.7 - uTime * 1.9),
+                    sin(wq.y * 0.97 - wq.x * 0.42 + uTime * 0.9) + 0.6 * sin(wq.y * 2.3 + wq.x * 1.3 + uTime * 1.7)) * 0.018;
+    vec3 wn = normalize((viewMatrix * vec4(normalize(vec3(rip.x, 1., rip.y)), 0.)).xyz);  // the flat surface, rippled
+    normal = normalize(mix(normal, wn, wa));`,
+        );
+  }
   s.fragmentShader =
     'uniform sampler2D uRock; uniform float uSunAmt; varying vec2 vMix; varying float vShade, vWood;\n' +
     s.fragmentShader.replace(

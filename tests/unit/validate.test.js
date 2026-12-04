@@ -76,7 +76,7 @@ test('road points must be [x, y, z] inside the terrain', () => {
   assert.match(validateRoad(survey(), [...sq, [600, 1, 0]]).join(), /outside/);
 });
 
-test('scenery entries and the woodland mask are checked', () => {
+test('scenery entries and the woodland and water masks are checked', () => {
   assert.deepEqual(validateScenery(survey(), {}), []);
   assert.deepEqual(
     validateScenery(survey(), { trees: [[1, 2]], woods: 'A'.repeat(4 * Math.ceil(Math.ceil(101 ** 2 / 8) / 3)) }),
@@ -88,4 +88,9 @@ test('scenery entries and the woodland mask are checked', () => {
   const chars = 4 * Math.ceil(Math.ceil(101 ** 2 / 8) / 3);
   assert.match(validateScenery(survey(), { woods: '!'.repeat(chars) }).join(), /woods/);
   assert.match(validateScenery(survey(), { woods: 'A=' + 'A'.repeat(chars - 2) }).join(), /woods/);
+  // water: the same encoding, and empty means none
+  assert.deepEqual(validateScenery(survey(), { water: 'A'.repeat(chars) }), []);
+  assert.deepEqual(validateScenery(survey(), { water: '' }), []);
+  assert.match(validateScenery(survey(), { water: 'AAAA' }).join(), /water/);
+  assert.match(validateScenery(survey(), { water: 7 }).join(), /water/);
 });
