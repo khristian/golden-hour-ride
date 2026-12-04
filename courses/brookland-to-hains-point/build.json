@@ -1,0 +1,24 @@
+{
+  "builtWith": "tools/coursebuilder",
+  "date": "2026-12-04",
+  "command": "python -m tools.coursebuilder build --id brookland-to-hains-point --name 'Brookland to Hains Point' --short-name 'Hains Point ride' --description 'Down the Metropolitan Branch Trail and through the city to East Potomac Park, three laps of Hains Point, and back the same way.' --route tools/.cache/ride-junction-to-junction.gpx --dtm tools/.cache/3dep-hains-point --heights-credit 'Heights: USGS 3DEP 1 m DEM, public domain.' --heights-licence 'Public domain' --heights-url https://www.usgs.gov/3d-elevation-program --credit 'Route: the author'\"'\"'s own ride, on roads © OpenStreetMap contributors.|ODbL-1.0' --bridge 38.92166,-76.99624,38.92067,-76.99679 --buildings --margin 800 --shared-roads --imagery tools/.cache/naip-afternoon-ride/naip-soft.tif --imagery-credit 'Ground from above: USDA NAIP 2021–2025, public domain.' --imagery-licence 'Public domain' --imagery-url https://naip-usdaonline.hub.arcgis.com/",
+  "route": {
+    "file": "ride-junction-to-junction.gpx",
+    "sha256": "bb3d3277cb83b6c8583ea87bfbf5a93d2f44c197db4a9c089897416d306d72a7",
+    "kept": false
+  },
+  "dtm": {
+    "workingCrs": "EPSG:26918",
+    "files": ["USGS_one_meter_x32y431_MD_VA_Sandy_NCR_2014.tif", "USGS_one_meter_x32y432_MD_VA_Sandy_NCR_2014.tif"]
+  },
+  "openStreetMap": {
+    "dataAsOf": "2026-12-04T17:12:58Z"
+  },
+  "imagery": {
+    "files": [
+      {
+        "file": "naip-soft.tif"
+      }
+    ]
+  }
+}

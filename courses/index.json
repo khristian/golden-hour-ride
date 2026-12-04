@@ -26,5 +26,12 @@
     "shortName": "Hains Point",
     "lengthKm": 5.2,
     "climbM": 7
+  },
+  {
+    "id": "brookland-to-hains-point",
+    "name": "Brookland to Hains Point",
+    "shortName": "Hains Point ride",
+    "lengthKm": 33.3,
+    "climbM": 114
   }
 ]
