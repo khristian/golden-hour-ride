@@ -109,7 +109,7 @@ At least 4 points; every point must be inside the terrain square.
 | `1`    | runs down the right-hand lane of a road ridden both ways: only that lane is drawn, the other pass draws the other |
 | `2`    | rides a road again (a second lap): nothing is drawn, the first pass has drawn it                                  |
 
-The builder puts a later pass exactly onto the first (`2`) or 3.5 m to its left (`1`), at the first pass's heights, easing across over about 40 m. Where the loop closes with a U-turn there is a turning circle, a ring of road round an island. Courses with shared roads keep to the right.
+The builder puts a later pass exactly onto the first (`2`) or 3.5 m to its left (`1`), at the first pass's heights, easing across over about 40 m; a point of a later pass already within 2.5 m of road drawn earlier is `2` too, so laps join without one road drawn over another. Where the loop closes with a U-turn there is a turning circle, a ring of road round an island. Courses with shared roads keep to the right. On any course, the ride keeps verges and verge grass off the road of another stretch where two meet (a junction, a crossing, the end of a lap).
 
 ## Scenery
 

@@ -5,7 +5,7 @@ import { canvas2d } from '../util/dom.js';
 import { makeRandom } from '../util/random.js';
 import { uTime } from '../uniforms.js';
 import { scene } from '../render/renderer.js';
-import { HIDE, LANE_F, N, P, R, T, halfWidth } from '../course/road.js';
+import { HIDE, LANE_F, N, P, R, T, halfWidth, onOtherRoad } from '../course/road.js';
 import { meshH } from '../course/terrain.js';
 import { XMAS, real } from '../course/course.js';
 import { onQuality } from '../render/quality.js';
@@ -85,7 +85,8 @@ export const chunks = [];
       ps.set(x, y - 0.03, z);
       q.setFromAxisAngle(up, rnd() * 6.283);
       sc.set(0.5 + rnd() * 0.5, tall, 0.5 + rnd() * 0.5);
-      if ((real?.hasWater && real.water(x, z)) || HIDE[i] > 0.5) sc.setScalar(0); // none on water, or where another pass draws the verge
+      // none on water, where another pass draws the verge, or on another stretch's road (at a junction, a crossing)
+      if ((real?.hasWater && real.water(x, z)) || HIDE[i] > 0.5 || onOtherRoad(x, z, i)) sc.setScalar(0);
       mesh.setMatrixAt(k, m4.compose(ps, q, sc));
       mesh.setColorAt(k, col.setHSL(0.19 + rnd() * 0.07, 0.25 + rnd() * 0.25, 0.5 + rnd() * 0.25));
     }
