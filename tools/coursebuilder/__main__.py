@@ -134,6 +134,12 @@ def parser():
         help="draw the buildings from OpenStreetMap, away from the road (a modern place; off for Leckhampton's 1800s)",
     )
     b.add_argument(
+        "--street-signs",
+        action="store_true",
+        help="a street sign where the route crosses a main street from OpenStreetMap, with the street's name and the "
+        "one ridden (a modern place)",
+    )
+    b.add_argument(
         "--osm",
         action=argparse.BooleanOptionalAction,
         default=True,

@@ -5,6 +5,7 @@ OpenStreetMap data is © OpenStreetMap contributors, under the ODbL.
 """
 
 import base64
+import bisect
 import hashlib
 import json
 import math
@@ -411,3 +412,168 @@ def scenery(frame, road_xz, cache_dir):
     west, south, east, north = frame.bounds_lonlat()
     data = fetch(query(south, west, north, east), cache_dir)
     return convert(data.get("elements", []), frame, road_xz), data.get("osm3s", {}).get("timestamp_osm_base")
+
+
+# --- Street signs
+
+
+SIGN_CLASSES = {"trunk", "primary", "secondary", "tertiary"}  # streets that get a sign where the route crosses them
+NAMED = "^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|cycleway|path|pedestrian)(_link)?$"
+SIGN_BEFORE = 8.0  # metres before the crossing, as a sign stands on the near corner
+SIGN_ANGLE = math.radians(35)  # a street meeting the route more squarely than this is crossed, not followed
+SIGN_APART = 50.0  # metres along the route: the two carriageways of one street are one crossing
+SIGN_CORNER = 15.0  # metres along the route: one sign at a corner, where two streets cross the route together
+ABBREVIATIONS = {
+    "Street": "St", "Avenue": "Ave", "Drive": "Dr", "Road": "Rd", "Boulevard": "Blvd", "Place": "Pl",
+    "Parkway": "Pkwy", "Terrace": "Ter", "Lane": "Ln", "Court": "Ct", "Circle": "Cir", "Highway": "Hwy",
+    "Square": "Sq", "Northeast": "NE", "Northwest": "NW", "Southeast": "SE", "Southwest": "SW",
+}  # fmt: skip
+
+
+def street_query(south, west, north, east):
+    box = f"({south:.6f},{west:.6f},{north:.6f},{east:.6f})"
+    return f"""[out:json][timeout:180];
+way["highway"~"{NAMED}"]["name"]{box};
+out geom;"""
+
+
+TRACK = (
+    "Cycletrack",
+    "Cycle Track",
+    "Cycleway",
+    "Bike Path",
+    "Bike Lane",
+    "Sidepath",
+)  # beside a street, named after it
+
+
+def short_name(name):
+    """A street's name as a sign shows it: "Ohio Drive Southwest" is "Ohio Dr SW", and "1st Street NE Cycletrack"
+    (a cycle track beside a street) is "1st St NE"."""
+    for t in TRACK:
+        if name.endswith(" " + t) and len(name) > len(t) + 1:
+            name = name[: -len(t) - 1]
+    return " ".join(ABBREVIATIONS.get(w, w) for w in name.split())
+
+
+def _cross(p, q, a, b):
+    """Where segment p-q crosses segment a-b, as (t along p-q, u along a-b), or None."""
+    r = (q[0] - p[0], q[1] - p[1])
+    s = (b[0] - a[0], b[1] - a[1])
+    den = r[0] * s[1] - r[1] * s[0]
+    if abs(den) < 1e-9:
+        return None
+    t = ((a[0] - p[0]) * s[1] - (a[1] - p[1]) * s[0]) / den
+    u = ((a[0] - p[0]) * r[1] - (a[1] - p[1]) * r[0]) / den
+    return (t, u) if 0 <= t <= 1 and 0 <= u <= 1 else None
+
+
+def street_signs(elements, frame, road):
+    """Where the drawn road (road.json's points, [x, y, z, kind?], a closed loop) crosses or meets a main street:
+    [[metres along the road's points to the sign, the crossing street's angle to the road (radians), its name, the
+    name of the street ridden (or "")], ...], in order along the road. Streets on bridges or in tunnels pass over or
+    under, and a repeat of road already drawn (kind 2) has no signs of its own."""
+    to_xy = frame.lonlat()
+    ways = []
+    for e in elements:
+        tags, geom = e.get("tags", {}), e.get("geometry") or []
+        if e.get("type") != "way" or len(geom) < 2 or not tags.get("name"):
+            continue
+        line = [frame.local(*to_xy.transform(g["lon"], g["lat"], direction="INVERSE")) for g in geom]
+        over = tags.get("bridge", "no") != "no" or tags.get("tunnel", "no") != "no" or tags.get("layer", "0") != "0"
+        main = tags.get("highway") in SIGN_CLASSES and not over
+        ways.append((tags["name"], line, main))
+    n = len(road)
+    pts = [(p[0], p[2]) for p in road]
+    along = [0.0]
+    for k in range(n):
+        along.append(along[-1] + math.dist(pts[k], pts[(k + 1) % n]))
+    total = along[-1]
+    drawn = [k for k in range(n) if (road[k][3:] or [0])[0] != 2 and (road[(k + 1) % n][3:] or [0])[0] != 2]
+    cell, grid = 50.0, {}
+    for k in drawn:
+        a, b = pts[k], pts[(k + 1) % n]
+        for gx in range(int(min(a[0], b[0]) // cell), int(max(a[0], b[0]) // cell) + 1):
+            for gz in range(int(min(a[1], b[1]) // cell), int(max(a[1], b[1]) // cell) + 1):
+                grid.setdefault((gx, gz), set()).add(k)
+
+    def unit(a, b):
+        d = math.dist(a, b) or 1.0
+        return ((b[0] - a[0]) / d, (b[1] - a[1]) / d)
+
+    def at_along(m):  # the point and direction of the road m metres along it
+        m %= total
+        k = max(0, min(n - 1, bisect.bisect_right(along, m) - 1))
+        a, b = pts[k], pts[(k + 1) % n]
+        f = (m - along[k]) / (along[k + 1] - along[k] or 1.0)
+        return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f), unit(a, b)
+
+    street_grid = {}
+    for nm, line, _ in ways:
+        for a, b in zip(line, line[1:]):
+            for gx in range(int(min(a[0], b[0]) // cell), int(max(a[0], b[0]) // cell) + 1):
+                for gz in range(int(min(a[1], b[1]) // cell), int(max(a[1], b[1]) // cell) + 1):
+                    street_grid.setdefault((gx, gz), []).append((nm, a, b))
+
+    def ridden(m):  # the named street alongside the road a little before the crossing, clear of the junction
+        p, t = at_along(m - 15)
+        best, name = 12.0, ""
+        gx, gz = int(p[0] // cell), int(p[1] // cell)
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                for nm, a, b in street_grid.get((gx + dx, gz + dz), ()):
+                    u = unit(a, b)
+                    if abs(u[0] * t[0] + u[1] * t[1]) < 0.85:
+                        continue
+                    ll = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 or 1.0
+                    f = max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / ll))
+                    d = math.hypot(p[0] - a[0] - f * (b[0] - a[0]), p[1] - a[1] - f * (b[1] - a[1]))
+                    if d < best:
+                        best, name = d, nm
+        return name
+
+    found = []
+    for name, line, main in ways:
+        if not main:
+            continue
+        segs = list(zip(line, line[1:]))
+        for j, (a, b) in enumerate(segs):
+            u = unit(a, b)
+            if j == 0:  # a street that ends at the route meets it: reach a little past its end
+                a = (a[0] - u[0] * 10, a[1] - u[1] * 10)
+            if j == len(segs) - 1:
+                b = (b[0] + u[0] * 10, b[1] + u[1] * 10)
+            near = set()
+            for gx in range(int(min(a[0], b[0]) // cell), int(max(a[0], b[0]) // cell) + 1):
+                for gz in range(int(min(a[1], b[1]) // cell), int(max(a[1], b[1]) // cell) + 1):
+                    near |= grid.get((gx, gz), set())
+            for k in near:
+                p, q = pts[k], pts[(k + 1) % n]
+                hit = _cross(p, q, a, b)
+                if not hit:
+                    continue
+                t = unit(p, q)
+                cos = t[0] * u[0] + t[1] * u[1]
+                if abs(cos) > math.cos(SIGN_ANGLE):
+                    continue  # running along the route, not across it
+                angle = math.atan2(t[0] * u[1] - t[1] * u[0], cos)
+                found.append((along[k] + hit[0] * (along[k + 1] - along[k]), name, angle))
+    found.sort()
+    signs, last, corner = [], {}, -1e9
+    for m, name, angle in found:
+        if name in last and (m - last[name]) % total < SIGN_APART:
+            continue
+        last[name] = m
+        on = ridden(m)
+        a, b = short_name(on).split(), short_name(name).split()
+        if (a and (a == b[: len(a)] or b == a[: len(b)])) or m - corner < SIGN_CORNER:  # "M St" beside "M St NE"
+            continue  # turning onto it, the same street's other carriageway, or a corner that has its sign
+        corner = m
+        signs.append([round((m - SIGN_BEFORE) % total, 1), round(angle, 2), short_name(name), short_name(on)])
+    return sorted(signs)
+
+
+def streets(frame, road, cache_dir):
+    """Fetch the named streets in a course's terrain square and place the street signs (see street_signs)."""
+    west, south, east, north = frame.bounds_lonlat()
+    return street_signs(fetch(street_query(south, west, north, east), cache_dir).get("elements", []), frame, road)

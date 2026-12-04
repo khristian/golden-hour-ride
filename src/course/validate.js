@@ -114,7 +114,7 @@ export function validateRoad(c, road) {
   return out >= 0 ? [`${c.road}: point ${out} is outside the terrain`] : [];
 }
 
-// scenery.json: buildings, trees, lines and the woodland, water and golf masks, all optional.
+// scenery.json: buildings, trees, lines, street signs and the woodland, water and golf masks, all optional.
 export function validateScenery(c, sc) {
   if (!isObj(sc)) return [`${c.scenery.file} must be an object`];
   const bad = [];
@@ -125,6 +125,16 @@ export function validateScenery(c, sc) {
   ])
     if (sc[key] !== undefined && !(Array.isArray(sc[key]) && sc[key].every((p) => isPoint(p, n))))
       bad.push(`${c.scenery.file}: ${key} must be a list of ${n}-number entries`);
+  const sign = (s) =>
+    Array.isArray(s) &&
+    s.length === 4 &&
+    isNum(s[0]) &&
+    s[0] >= 0 &&
+    isNum(s[1]) &&
+    isText(s[2]) &&
+    typeof s[3] === 'string';
+  if (sc.signs !== undefined && !(Array.isArray(sc.signs) && sc.signs.every(sign)))
+    bad.push(`${c.scenery.file}: signs must be a list of [metres along the road, angle, street, street ridden]`);
   const chars = 4 * Math.ceil(Math.ceil((c.terrain.cells + 1) ** 2 / 8) / 3);
   for (const key of ['woods', 'water', 'golf', 'fairway']) {
     const m = sc[key];

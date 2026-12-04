@@ -407,6 +407,7 @@ def test_marker_on_the_command_line():
         base + ["--marker", "Hains Point loop|38.8785,-77.0296|3", "--marker", "Tidal Basin|38.88,-77.04"]
     )
     assert a.markers == [("Hains Point loop", 38.8785, -77.0296, 3), ("Tidal Basin", 38.88, -77.04, None)]
+    assert parser().parse_args(base + ["--street-signs"]).street_signs and not a.street_signs
     for bad in ("No point", "|38.8,-77.0", "Loop|38.8,-77.0|0", "Loop|38.8|2"):
         with pytest.raises(SystemExit):
             parser().parse_args(base + ["--marker", bad])
