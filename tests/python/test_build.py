@@ -286,6 +286,22 @@ def _to_segment(p, a, b):
     return np.hypot(p[0] - ax - t * (bx - ax), p[1] - az - t * (bz - az)), a[1] + t * (b[1] - a[1])
 
 
+def test_shared_roads_drop_short_spurs(options, tmp_path):
+    """A short dead end ridden into and out of on each lap (a detour, or GPS wandering at a stop) isn't drawn: its
+    two legs would be taken for a road ridden both ways, and the lanes would cross."""
+    write_dtm(tmp_path / "dtm" / "plane.tif", UTM, WEST, NORTH, 2, SPAN // 2, SPAN // 2)
+    lap = square_route()[:-1]
+    k = len(lap) // 8  # halfway along the south side
+    x, y = lap[k]
+    spur = [(x, y - d) for d in (10, 20, 30, 40, 50, 60, 50, 40, 30, 20, 10)]  # 60 m south and back
+    one = lap[: k + 1] + spur + lap[k:]
+    route = write_gpx(tmp_path / "spur.gpx", one + [(px + 2, py - 1) for px, py in one] + [one[0]])
+    build(options(route=str(route), shared_roads=True), log=lambda *_: None)
+    course, road, _ = read_course(options().courses_dir)
+    assert {p[3] for p in road} == {0, 2}  # the first lap, and the second on it: no lanes
+    assert min(world(course, x, z)[1] for x, _, z, _ in road) > N0 - 310  # and no spur
+
+
 def _ditch(e, n):
     """The plane, with an 8 m deep ditch 50 m wide running north to south through the middle of the loop."""
     return plane(e, n) - np.where(np.abs(e - E0) < 25, 8.0, 0.0)

@@ -18,7 +18,7 @@ from .dtm import Dtm
 from .frame import choose_crs, crs_name, square_around
 from .gpx import read_gpx
 from .road import across_bridges, climb, smooth, steepest, surface_heights
-from .route import STEP, drop_repeats, folds_back, make_loop, make_out_and_back, make_shared
+from .route import SPUR, STEP, drop_repeats, folds_back, make_loop, make_out_and_back, make_shared, remove_spurs
 
 ROAD_EVERY = 3  # keep every third 5 m point: the ride's road line has a point every 15 m
 SPARSE = 150  # GPX points further apart than this on average are probably turns, not a track
@@ -159,10 +159,12 @@ def build(o, log=print):
         if o.shared_roads:
             if o.close:
                 raise BuildError("--close can't be used with --shared-roads: the route must finish where it started")
-            if folds_back(drop_repeats(raw)):  # out and back: turning circles at each end
+            # a short dead end ridden in and out goes first: its legs would be taken for a road ridden both ways
+            pts = drop_repeats(remove_spurs(drop_repeats(raw), look=SPUR))
+            if folds_back(pts):  # out and back: turning circles at each end, at the real turnaround (not clipped)
                 line, kind, level, dense = make_out_and_back(raw)
             else:
-                line, kind, level, dense = make_shared(raw)
+                line, kind, level, dense = make_shared(pts)
             log(
                 f"shared roads: {kind.count(1) * STEP / 1000:.1f} km in lanes (ridden both ways), "
                 f"{kind.count(2) * STEP / 1000:.1f} km ridden again (drawn once)"

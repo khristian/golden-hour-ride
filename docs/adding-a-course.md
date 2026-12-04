@@ -15,7 +15,7 @@ You need a GPX file of the loop: a track, or a route.
 
 The course must be a **loop**: finish where you started. If the ends are more than 50 m apart the builder stops; pass `--close` to join them with a straight line, which is fine for a short gap on the same road.
 
-**A ride that uses some roads more than once** (out to a loop and back the same way, out and back, or laps): pass `--shared-roads`. Each road is then drawn once: a road ridden both ways has a lane each way, and a lap ridden again lies exactly on the first. If the route goes out and comes back the same way, it should end where it turned off at the start, not at your door: the builder adds a turning circle there. Without the option the builder stops on an out-and-back, and drops shorter out-and-back spurs.
+**A ride that uses some roads more than once** (out to a loop and back the same way, out and back, or laps): pass `--shared-roads`. Each road is then drawn once: a road ridden both ways has a lane each way, and a lap ridden again lies exactly on the first. If the route goes out and comes back the same way, it should end where it turned off at the start, not at your door: the builder adds a turning circle there. Short dead ends ridden in and out (up to about 125 m each way) are dropped, as on any loop. Without the option the builder stops on an out-and-back, and drops shorter out-and-back spurs.
 
 Long loops make large courses. Up to about 25 km works well; the terrain square grows with the loop's extent.
 
