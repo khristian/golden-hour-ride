@@ -78,19 +78,20 @@ Credit every source: add `--credit "Route drawn on OpenStreetMap|ODbL-1.0|https:
 
 Other options (`build --help` lists them all):
 
-| Option                            | Does                                                                                         |
-| --------------------------------- | -------------------------------------------------------------------------------------------- |
-| `--start METRES`                  | Where riders begin, along the loop from its first point. Pick somewhere with a view.         |
-| `--keep-route`                    | Copy the GPX into the course as `route.gpx`, so others can rebuild it. See below.            |
-| `--scenery-style pastoral-1800s`  | Sheep on the high ground and hay stooks in the vale, as at Leckhampton.                      |
-| `--sheep-above`, `--stooks-below` | The heights for those, in metres (by default the road's 65th and 35th percentiles).          |
-| `--smoke LAT,LON`                 | Smoke from the steepest ground near a point, such as a quarry. Repeatable.                   |
-| `--bridge LAT,LON,LAT,LON`        | A bridge OpenStreetMap misses, between two points on the route. See above. Repeatable.       |
-| `--buildings`                     | Draw the buildings from OpenStreetMap, away from the road: for a modern town or city.        |
-| `--margin METRES`                 | Terrain around the route (1300). Smaller for a long loop or a DTM that doesn't reach so far. |
-| `--shared-roads`                  | The route rides some roads more than once: draw each once, a lane each way. See above.       |
-| `--description TEXT`              | A sentence for the course file.                                                              |
-| `--imagery FILE...`               | A photo of the ground from above, shown in the distance. See below.                          |
+| Option                              | Does                                                                                                                                                                                                                                            |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--start METRES`                    | Where riders begin, along the loop from its first point. Pick somewhere with a view.                                                                                                                                                            |
+| `--keep-route`                      | Copy the GPX into the course as `route.gpx`, so others can rebuild it. See below.                                                                                                                                                               |
+| `--scenery-style pastoral-1800s`    | Sheep on the high ground and hay stooks in the vale, as at Leckhampton.                                                                                                                                                                         |
+| `--sheep-above`, `--stooks-below`   | The heights for those, in metres (by default the road's 65th and 35th percentiles).                                                                                                                                                             |
+| `--smoke LAT,LON`                   | Smoke from the steepest ground near a point, such as a quarry. Repeatable.                                                                                                                                                                      |
+| `--bridge LAT,LON,LAT,LON`          | A bridge OpenStreetMap misses, between two points on the route. See above. Repeatable.                                                                                                                                                          |
+| `--marker "TITLE\|LAT,LON[\|LAPS]"` | A place to show as the rider reaches it: a banner, a board beside the road, a tick on the map. Placed at each pass going the same way; with LAPS (the start of a loop ridden in laps) the passes read "Lap 1 of 3" and then "Done". Repeatable. |
+| `--buildings`                       | Draw the buildings from OpenStreetMap, away from the road: for a modern town or city.                                                                                                                                                           |
+| `--margin METRES`                   | Terrain around the route (1300). Smaller for a long loop or a DTM that doesn't reach so far.                                                                                                                                                    |
+| `--shared-roads`                    | The route rides some roads more than once: draw each once, a lane each way. See above.                                                                                                                                                          |
+| `--description TEXT`                | A sentence for the course file.                                                                                                                                                                                                                 |
+| `--imagery FILE...`                 | A photo of the ground from above, shown in the distance. See below.                                                                                                                                                                             |
 
 Rebuilding with the same `--id` replaces the course. Downloads are cached in `tools/.cache/`, so a rebuild is quick.
 

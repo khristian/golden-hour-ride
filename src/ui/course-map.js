@@ -1,7 +1,9 @@
 // The course map: the loop from above with the rider on it (a red dot), the height profile, and where on the loop the rider is.
 // The loop and profile are drawn once; only the rider's marks are redrawn as they move (updateMap, from ride.js).
 import { $ } from '../util/dom.js';
-import { LEN, N, P, at, mkPose } from '../course/road.js';
+import { LEN, N, P, alongRoad, at, mkPose } from '../course/road.js';
+import { course } from '../course/course.js';
+import { places } from '../markers.js';
 import { fit, profile, thin, whereOnLoop } from './map-geometry.js';
 import { height, labels, onUnits, units } from '../units.js';
 
@@ -52,6 +54,15 @@ const prof = profile(
   6,
 );
 
+// the markers: metres along the ride's road, and their places (one for the passes of a lap)
+const AMBER = '#f0b44a',
+  markS = (course.markers ?? []).map((m) => alongRoad(m.at)),
+  sample = (s) => Math.round((((s % LEN) + LEN) % LEN) / (LEN / N)) % N,
+  marked = places(
+    markS.map((s, k) => ({ at: s, title: course.markers[k].title })),
+    (s) => P[sample(s)],
+  );
+
 // drawn once, and again if the units change (the profile's height labels)
 function drawBase() {
   bg.clearRect(0, 0, W, H);
@@ -70,21 +81,24 @@ function drawBase() {
   bg.strokeStyle = 'rgba(255,244,228,0.9)';
   bg.lineWidth = 2;
   bg.stroke();
-  // a tick across the road where the course begins
-  const [sx, sy] = toMap([P[0].x, P[0].z]),
-    rx = P[0].x + P[1].z - P[0].z,
-    rz = P[0].z - (P[1].x - P[0].x); // a point beside the first, square to the road
-  const [tx, ty] = toMap([rx, rz]),
-    len = Math.hypot(tx - sx, ty - sy) || 1,
-    ux = (tx - sx) / len,
-    uy = (ty - sy) / len;
-  bg.beginPath();
-  bg.moveTo(sx - ux * 6, sy - uy * 6);
-  bg.lineTo(sx + ux * 6, sy + uy * 6);
-  bg.strokeStyle = '#fff';
-  bg.lineWidth = 2;
-  bg.stroke();
-
+  // a tick across the road where the course begins, and an amber one at each marker's place (course.json's markers)
+  const tick = (i, colour) => {
+    const a = P[i],
+      b = P[(i + 1) % N];
+    const [sx, sy] = toMap([a.x, a.z]),
+      [tx, ty] = toMap([a.x + b.z - a.z, a.z - (b.x - a.x)]), // a point beside it, square to the road
+      len = Math.hypot(tx - sx, ty - sy) || 1,
+      ux = (tx - sx) / len,
+      uy = (ty - sy) / len;
+    bg.beginPath();
+    bg.moveTo(sx - ux * 6, sy - uy * 6);
+    bg.lineTo(sx + ux * 6, sy + uy * 6);
+    bg.strokeStyle = colour;
+    bg.lineWidth = 2;
+    bg.stroke();
+  };
+  tick(0, '#fff');
+  for (const p of marked) tick(sample(p.at), AMBER);
   // the profile: a filled hill line along the bottom, with the lowest and highest heights
   bg.translate(0, MAP_H);
   bg.fillStyle = 'rgba(255,255,255,0.7)';
@@ -106,6 +120,8 @@ function drawBase() {
   bg.strokeStyle = 'rgba(255,244,228,0.75)';
   bg.lineWidth = 1.2;
   bg.stroke();
+  bg.fillStyle = AMBER; // and each marker on the profile: every lap's pass
+  for (const m of markS) bg.fillRect(((m % LEN) / LEN) * (W - LX) - 0.75, 0, 1.5, 7);
   bg.setTransform(1, 0, 0, 1, 0, 0);
 }
 {

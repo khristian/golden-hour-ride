@@ -28,6 +28,15 @@ export function validateCourse(c, id) {
   need(c.description === undefined || typeof c.description === 'string', 'description must be text');
   need(c.loop === true, 'loop must be true: format 1 supports loops only');
   need(c.start === undefined || (isNum(c.start) && c.start >= 0), 'start must be a distance in metres, 0 or more');
+  need(
+    c.markers === undefined ||
+      (Array.isArray(c.markers) &&
+        c.markers.every(
+          (m) =>
+            isObj(m) && isNum(m.at) && m.at >= 0 && isText(m.title) && (m.detail === undefined || isText(m.detail)),
+        )),
+    'markers must be a list of { at, title, detail } (metres along the road, and text)',
+  );
 
   need(Array.isArray(c.credits), 'credits must be a list');
   if (Array.isArray(c.credits))

@@ -371,3 +371,42 @@ def test_bridge_on_the_command_line():
     assert a.bridges == [((38.92166, -76.99624), (38.92067, -76.99679))]
     with pytest.raises(SystemExit):
         parser().parse_args(["build", "--bridge", "38.9,-77.0"])
+
+
+def test_markers_number_the_laps(options, tmp_path):
+    """A marker at the start of a loop ridden in laps is placed at each lap's pass going the same way, numbered, and
+    "Done" the time after the last; it is kept in build.json's command, and a marker off the route is refused."""
+    write_dtm(tmp_path / "dtm" / "plane.tif", UTM, WEST, NORTH, 2, SPAN // 2, SPAN // 2)
+    lap = square_route()
+    x0, y0 = lap[0]
+    road_in = [(x0 - 200 + 20 * k, y0 - 0.5) for k in range(10)]
+    laps = lap[:-1] + [(x + 1.2, y - 0.8) for x, y in lap[:-1]] + [(x - 0.9, y + 1.1) for x, y in lap]
+    route = write_gpx(tmp_path / "laps.gpx", road_in + laps + [(x, y + 7) for x, y in road_in[::-1]])
+    to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
+    lon, lat = to_ll.transform(x0 + 100, y0)  # on the loop's south side, ridden east each lap
+    build(options(route=str(route), shared_roads=True, markers=[("The loop", lat, lon, 2)]), log=lambda *_: None)
+    course, _, _ = read_course(options().courses_dir)
+    marks = course["markers"]
+    assert [m.get("detail") for m in marks] == ["Lap 1 of 2", "Lap 2 of 2", "Done"]
+    assert {m["title"] for m in marks} == {"The loop"}
+    gaps = [b["at"] - a["at"] for a, b in zip(marks, marks[1:])]
+    assert all(abs(g - 2400) < 60 for g in gaps)  # a lap apart: 4 × 600 m
+    words = shlex.split(json.loads((Path(options().courses_dir) / "test-loop" / "build.json").read_text())["command"])
+    assert words[words.index("--marker") + 1] == "The loop|" + f"{lat},{lon}|2"
+    lon, lat = to_ll.transform(x0 + 100, y0 + 120)  # 120 m inside the loop
+    with pytest.raises(BuildError, match="isn't within"):
+        build(options(route=str(route), shared_roads=True, markers=[("Nowhere", lat, lon, None)]), log=lambda *_: None)
+
+
+def test_marker_on_the_command_line():
+    from tools.coursebuilder.__main__ import parser
+
+    base = ["build", "--id", "x", "--name", "X", "--route", "r.gpx", "--dtm", "d", "--heights-credit", "H",
+            "--heights-licence", "L"]  # fmt: skip
+    a = parser().parse_args(
+        base + ["--marker", "Hains Point loop|38.8785,-77.0296|3", "--marker", "Tidal Basin|38.88,-77.04"]
+    )
+    assert a.markers == [("Hains Point loop", 38.8785, -77.0296, 3), ("Tidal Basin", 38.88, -77.04, None)]
+    for bad in ("No point", "|38.8,-77.0", "Loop|38.8,-77.0|0", "Loop|38.8|2"):
+        with pytest.raises(SystemExit):
+            parser().parse_args(base + ["--marker", bad])
