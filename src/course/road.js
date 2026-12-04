@@ -20,6 +20,29 @@ export const P = curve.getSpacedPoints(N).slice(0, N);
 export const T = P.map((_, i) => new V3().subVectors(P[(i + 1) % N], P[(i - 1 + N) % N]).normalize());
 export const R = T.map((t) => new V3(-t.z, 0, t.x).normalize());
 
+// Metres along road.json's points (a straight line from each to the next, as the builder measures, for markers) to
+// metres along the smooth road the ride follows: point k lies at t = k / n on the closed curve.
+const SUB = 8,
+  ctrlAlong = [0];
+for (let k = 0; k < ctrl.length; k++) ctrlAlong.push(ctrlAlong[k] + ctrl[k].distanceTo(ctrl[(k + 1) % ctrl.length]));
+const curveAlong = curve.getLengths(ctrl.length * SUB);
+export function alongRoad(m) {
+  const n = ctrl.length,
+    total = ctrlAlong[n];
+  m = ((m % total) + total) % total;
+  let lo = 0,
+    hi = n;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (ctrlAlong[mid] <= m) lo = mid;
+    else hi = mid;
+  }
+  const f = ((m - ctrlAlong[lo]) / (ctrlAlong[lo + 1] - ctrlAlong[lo] || 1)) * SUB,
+    j = Math.min(n * SUB - 1, lo * SUB + Math.floor(f));
+  const c = curveAlong[j] + (curveAlong[j + 1] - curveAlong[j]) * (f - Math.floor(f));
+  return (c * LEN) / curveAlong[n * SUB]; // in the ride's own measure of the whole loop
+}
+
 // Shared roads (road points with a fourth number): where the route rides a road both ways, the line runs down the
 // right-hand lane and draws only that half of the road (LANE_F 1); where it rides a road again, it isn't drawn at all
 // (HIDE 1). Both are 0 on an ordinary course, and ease between over about 40 m.

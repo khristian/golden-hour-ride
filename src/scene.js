@@ -20,6 +20,7 @@ import './scenery/lights.js';
 import './scenery/buildings.js';
 import './scenery/clouds.js';
 import './scenery/smoke.js';
+import './scenery/signs.js';
 import './weather.js';
 import './cockpit.js';
 import './render/post.js';

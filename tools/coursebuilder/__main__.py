@@ -47,6 +47,22 @@ def _span(text):
     return parts[0], parts[-1]
 
 
+def _marker(text):
+    """A marker: "TITLE|LAT,LON", or "TITLE|LAT,LON|LAPS" for the start of a loop ridden in laps."""
+    parts = [p.strip() for p in text.split("|")]
+    try:
+        assert len(parts) in (2, 3) and parts[0]
+        lat, lon = _latlon(parts[1])
+        laps = int(parts[2]) if len(parts) == 3 else None
+        assert laps is None or laps > 0
+    except (AssertionError, ValueError, argparse.ArgumentTypeError):
+        raise argparse.ArgumentTypeError(
+            f'expected "TITLE|LAT,LON" or "TITLE|LAT,LON|LAPS" such as "Hains Point loop|38.8785,-77.0296|3", '
+            f"not {text!r}"
+        ) from None
+    return parts[0], lat, lon, laps
+
+
 def _credit(text):
     parts = text.split("|")
     if len(parts) not in (2, 3) or not all(p.strip() for p in parts):
@@ -101,6 +117,16 @@ def parser():
         metavar="LAT,LON,LAT,LON",
         help="the road crosses a bridge between these two points, along the route: draw it straight across, where "
         "OpenStreetMap has no bridge there or one too far from the route's line (repeatable)",
+    )
+    b.add_argument(
+        "--marker",
+        dest="markers",
+        type=_marker,
+        action="append",
+        default=[],
+        metavar='"TITLE|LAT,LON[|LAPS]"',
+        help="a place on the route to show as the rider reaches it (a banner, a board, a tick on the map), at each "
+        "pass going the same way; with LAPS, the passes are numbered: the start of a loop ridden in laps (repeatable)",
     )
     b.add_argument(
         "--buildings",

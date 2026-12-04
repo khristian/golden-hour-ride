@@ -17,6 +17,7 @@ from .course import write, write_json
 from .dtm import Dtm
 from .frame import choose_crs, crs_name, square_around
 from .gpx import read_gpx
+from .markers import place
 from .road import across_bridges, climb, smooth, steepest, surface_heights
 from .route import SPUR, STEP, drop_repeats, folds_back, make_loop, make_out_and_back, make_shared, remove_spurs
 
@@ -46,6 +47,7 @@ class Options:
     stooks_below: float | None = None
     smoke: list = field(default_factory=list)  # [(lat, lon), ...]
     bridges: list = field(default_factory=list)  # [((lat, lon), (lat, lon)), ...]: bridges OpenStreetMap misses
+    markers: list = field(default_factory=list)  # [(title, lat, lon, laps or None), ...]: places shown on the way
     credits: list = field(default_factory=list)  # [{text, licence, url?}, ...]
     keep_route: bool = False
     imagery: list | None = None  # photos of the ground from above
@@ -93,6 +95,8 @@ def command_line(o, route):
         a += ["--smoke", f"{lat},{lon}"]
     for (la0, lo0), (la1, lo1) in o.bridges:
         a += ["--bridge", f"{la0},{lo0},{la1},{lo1}"]
+    for title, lat, lon, laps in o.markers:
+        a += ["--marker", "|".join([title, f"{lat},{lon}", *([str(laps)] if laps else [])])]
     if o.buildings:
         a.append("--buildings")
     if not o.osm:
@@ -246,6 +250,23 @@ def build(o, log=print):
         "terrain": {"file": "terrain.bin", "size": frame.size, "cells": frame.cells},
         "road": "road.json",
     }
+    if o.markers:
+        road_xz = [(p[0], p[2]) for p in road]
+        course["markers"] = sorted(
+            (
+                m
+                for title, lat, lon, laps in o.markers
+                for m in place(road_xz, title, frame.local(*to_xy.transform(lon, lat)), laps)
+            ),
+            key=lambda m: m["at"],
+        )
+        log(
+            "markers: "
+            + "; ".join(
+                f"{m['title']}{' (' + m['detail'] + ')' if 'detail' in m else ''} at {m['at']:.0f} m"
+                for m in course["markers"]
+            )
+        )
     folder = Path(o.courses_dir) / o.id
     if o.imagery:
         course["imagery"] = imagery.bake(o.imagery, frame, folder, log)

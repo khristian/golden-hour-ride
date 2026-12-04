@@ -21,6 +21,7 @@ import { onQuality, quality, qualityFrame } from './render/quality.js';
 import { nearTrees } from './scenery/trees.js';
 import { photoPending, terrainDetail } from './course/terrain.js';
 import { updateMap } from './ui/course-map.js';
+import { updateBanner } from './ui/banner.js';
 
 const V3 = THREE.Vector3;
 
@@ -168,6 +169,7 @@ function tick() {
   }
 
   updateMap(st.s);
+  updateBanner(st.s, now / 1000);
   composer.render();
   st.stats.calls = renderer.info.render.calls;
   st.stats.triangles = renderer.info.render.triangles;

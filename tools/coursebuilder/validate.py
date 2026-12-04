@@ -59,6 +59,22 @@ def validate_course(c, id):
     need("description" not in c or isinstance(c["description"], str), "description must be text")
     need(c.get("loop") is True, "loop must be true: format 1 supports loops only")
     need("start" not in c or (_num(c["start"]) and c["start"] >= 0), "start must be a distance in metres, 0 or more")
+    marks = c.get("markers")
+    need(
+        "markers" not in c
+        or (
+            isinstance(marks, list)
+            and all(
+                _obj(m)
+                and _num(m.get("at"))
+                and m["at"] >= 0
+                and _text(m.get("title"))
+                and ("detail" not in m or _text(m["detail"]))
+                for m in marks
+            )
+        ),
+        "markers must be a list of { at, title, detail } (metres along the road, and text)",
+    )
 
     credits = c.get("credits")
     need(isinstance(credits, list), "credits must be a list")
