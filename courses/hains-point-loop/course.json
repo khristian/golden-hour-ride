@@ -41,9 +41,14 @@
       "url": "https://ridewithgps.com/routes/31735549"
     },
     {
-      "text": "Ground from above: contains modified Copernicus Sentinel data 2025.",
+      "text": "Edge of the ground from above: contains modified Copernicus Sentinel data 2025.",
       "licence": "Copernicus Sentinel data licence",
       "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+    },
+    {
+      "text": "Ground from above: USDA National Agriculture Imagery Program (NAIP) 2025, public domain.",
+      "licence": "Public domain",
+      "url": "https://naip-usdaonline.hub.arcgis.com/"
     },
     {
       "text": "Buildings, woods and hedges © OpenStreetMap contributors.",

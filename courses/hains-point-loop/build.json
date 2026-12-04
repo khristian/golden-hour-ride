@@ -1,7 +1,7 @@
 {
   "builtWith": "tools/coursebuilder",
   "date": "2026-12-04",
-  "command": "python -m tools.coursebuilder build --id hains-point-loop --name 'Hains Point Loop' --short-name 'Hains Point' --description 'Round East Potomac Park on Ohio Drive, out to Hains Point between the Washington Channel and the Potomac.' --route tools/.cache/hains-point-loop.gpx --dtm tools/.cache/3dep-hains-point --heights-credit 'Heights: U.S. Geological Survey 3D Elevation Program (3DEP) 1 m DEM, public domain.' --heights-licence 'Public domain' --heights-url https://www.usgs.gov/3d-elevation-program --credit 'Route: Haines Point Loop on Ride with GPS (route 31735549), along roads © OpenStreetMap contributors.|ODbL-1.0|https://ridewithgps.com/routes/31735549' --start 2300 --imagery tools/.cache/s2-hains-point/sentinel2.tif --imagery-credit 'Ground from above: contains modified Copernicus Sentinel data 2025.' --imagery-licence 'Copernicus Sentinel data licence' --imagery-url https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+  "command": "python -m tools.coursebuilder build --id hains-point-loop --name 'Hains Point Loop' --short-name 'Hains Point' --description 'Round East Potomac Park on Ohio Drive, out to Hains Point between the Washington Channel and the Potomac.' --route tools/.cache/hains-point-loop.gpx --dtm tools/.cache/3dep-hains-point --heights-credit 'Heights: U.S. Geological Survey 3D Elevation Program (3DEP) 1 m DEM, public domain.' --heights-licence 'Public domain' --heights-url https://www.usgs.gov/3d-elevation-program --credit 'Route: Haines Point Loop on Ride with GPS (route 31735549), along roads © OpenStreetMap contributors.|ODbL-1.0|https://ridewithgps.com/routes/31735549' --credit 'Edge of the ground from above: contains modified Copernicus Sentinel data 2025.|Copernicus Sentinel data licence|https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice' --start 2300 --imagery tools/.cache/naip-hains-point/naip-2025.tif tools/.cache/s2-hains-point/sentinel2.tif --imagery-credit 'Ground from above: USDA National Agriculture Imagery Program (NAIP) 2025, public domain.' --imagery-licence 'Public domain' --imagery-url https://naip-usdaonline.hub.arcgis.com/",
   "route": {
     "file": "hains-point-loop.gpx",
     "sha256": "a378b5bbe42c3022a1b78f8ac4e98c83e8380d218e6f0d3517eb3b3d0146ae83",
@@ -16,6 +16,9 @@
   },
   "imagery": {
     "files": [
+      {
+        "file": "naip-2025.tif"
+      },
       {
         "file": "sentinel2.tif",
         "scenes": ["S2C_18SUJ_20250603_0_L2A"]
