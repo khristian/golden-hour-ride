@@ -66,6 +66,10 @@ export function validateCourse(c, id) {
         need(op.sheepAbove === undefined || isNum(op.sheepAbove), 'scenery.options.sheepAbove must be a height');
         need(op.stooksBelow === undefined || isNum(op.stooksBelow), 'scenery.options.stooksBelow must be a height');
         need(
+          op.buildings === undefined || typeof op.buildings === 'boolean',
+          'scenery.options.buildings must be true or false',
+        );
+        need(
           op.smoke === undefined || (Array.isArray(op.smoke) && op.smoke.every((p) => isPoint(p, 2))),
           'scenery.options.smoke must be a list of [x, z] points',
         );

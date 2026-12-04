@@ -85,6 +85,13 @@
       "problem": "sheepAbove"
     },
     { "name": "smoke as one point", "base": "survey", "set": { "scenery.options.smoke": [1, 2] }, "problem": "smoke" },
+    { "name": "buildings on", "base": "survey", "set": { "scenery.options.buildings": true }, "problem": null },
+    {
+      "name": "buildings not true or false",
+      "base": "survey",
+      "set": { "scenery.options.buildings": "yes" },
+      "problem": "buildings"
+    },
     {
       "name": "with a photo of the ground",
       "base": "survey",

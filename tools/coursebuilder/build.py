@@ -37,6 +37,7 @@ class Options:
     description: str | None = None
     start: float = 0
     scenery_style: str = "plain"
+    buildings: bool = False
     osm: bool = True
     margin: float = 1300
     close: bool = False
@@ -88,6 +89,8 @@ def command_line(o, route):
         a += ["--stooks-below", _num(o.stooks_below)]
     for lat, lon in o.smoke:
         a += ["--smoke", f"{lat},{lon}"]
+    if o.buildings:
+        a.append("--buildings")
     if not o.osm:
         a.append("--no-osm")
     if o.margin != 1300:
@@ -222,6 +225,8 @@ def build(o, log=print):
     if o.scenery_style == "pastoral-1800s":
         options["sheepAbove"] = o.sheep_above if o.sheep_above is not None else round5(np.percentile(heights, 65))
         options["stooksBelow"] = o.stooks_below if o.stooks_below is not None else round5(np.percentile(heights, 35))
+    if o.buildings:
+        options["buildings"] = True
     if o.smoke:
         options["smoke"] = [[round(v, 1) for v in frame.local(*to_xy.transform(lo, la))] for la, lo in o.smoke]
     if o.osm:

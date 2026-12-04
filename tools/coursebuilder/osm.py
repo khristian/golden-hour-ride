@@ -26,6 +26,8 @@ CREDIT = {
     "url": "https://www.openstreetmap.org/copyright",
 }
 
+TALL = 20  # metres: buildings this tall are kept however far from the road, as they show over the horizon
+MAX_BUILDING = 200  # metres: longer footprints are usually a site, a terrace or a mapping error, not one block
 SMALL_BUILDINGS = {"garage", "garages", "shed", "hut", "carport", "roof", "greenhouse"}
 
 
@@ -148,12 +150,12 @@ def convert(elements, frame, road_xz):
                 x, z, w, d, ang = b
                 if w < d:
                     w, d, ang = d, w, ang + math.pi / 2
-                if not inside(x, z, 40) or w > 90 or w < 2 or d < 2:
+                if not inside(x, z, 40) or w > MAX_BUILDING or w < 2 or d < 2:
                     continue
                 rd = road.dist(x, z)
-                if rd > 700 or rd < d / 2 + 4.5:
-                    continue
                 h = _height(t)
+                if (rd > 700 and h < TALL) or rd < d / 2 + 4.5:
+                    continue
                 pitched = 0 if (h < 3.5 or d > 14) else 1
                 buildings.append(
                     [round(x, 1), round(z, 1), round(w, 1), round(d, 1), round(ang, 3), round(h, 1), pitched]

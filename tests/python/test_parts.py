@@ -142,6 +142,17 @@ def test_osm_conversion():
     assert len(bits) == math.ceil(101**2 / 8)
 
 
+def test_tall_buildings_are_kept_far_from_the_road():
+    frame = Frame(CRS.from_user_input(UTM), 500_000, 5_700_000, 2000)
+    to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
+    road = [(x, 0.0) for x in range(-100, 101, 10)]  # a short road in the middle
+    lon, lat = to_ll.transform(500_850, 5_700_000)  # 750 m east of its end
+    tall = {"type": "way", "tags": {"building": "office", "height": "40"}, "geometry": _square(lon, lat, 0.0002)}
+    low = {"type": "way", "tags": {"building": "house"}, "geometry": _square(lon, lat - 0.001, 0.0001)}
+    sc = convert([tall, low], frame, road)
+    assert [b[5] for b in sc["buildings"]] == [40.0]  # the office tower shows over the horizon; the house wouldn't
+
+
 def test_rings_join_ways_in_either_direction():
     a, b, c, d = (0, 0), (1, 0), (1, 1), (0, 1)
     assert rings([[a, b], [c, b], [c, d, a]]) == [[c, d, a, b, c]]  # three pieces, one of them backwards

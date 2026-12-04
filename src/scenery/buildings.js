@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { canvas2d } from '../util/dom.js';
 import { makeRandom } from '../util/random.js';
 import { MAX_ANISO, scene } from '../render/renderer.js';
-import { real } from '../course/course.js';
+import { course, real } from '../course/course.js';
 import { N, P } from '../course/road.js';
 import { meshH } from '../course/terrain.js';
 
@@ -75,7 +75,9 @@ if (real && (real.buildings.length || real.lines.length)) {
   let np = 0,
     nf = 0,
     nw = 0;
-  const SHOW_TOWN = false; // 19th-century Leckhampton: a village among fields, so the modern town is left out
+  // only where the course asks for them (scenery.options.buildings): 19th-century Leckhampton is a village among
+  // fields, so its modern town is left out
+  const SHOW_TOWN = course.scenery?.options?.buildings === true;
   const KEEP_OUT = 150; // simple house shapes only hold up at a distance, so none are drawn near the road
   const farFromRoad = (x, z) => {
     for (let k = 0; k < N; k += 8) {

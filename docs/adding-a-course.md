@@ -83,6 +83,7 @@ Other options (`build --help` lists them all):
 | `--scenery-style pastoral-1800s`  | Sheep on the high ground and hay stooks in the vale, as at Leckhampton.                      |
 | `--sheep-above`, `--stooks-below` | The heights for those, in metres (by default the road's 65th and 35th percentiles).          |
 | `--smoke LAT,LON`                 | Smoke from the steepest ground near a point, such as a quarry. Repeatable.                   |
+| `--buildings`                     | Draw the buildings from OpenStreetMap, away from the road: for a modern town or city.        |
 | `--margin METRES`                 | Terrain around the route (1300). Smaller for a long loop or a DTM that doesn't reach so far. |
 | `--description TEXT`              | A sentence for the course file.                                                              |
 | `--imagery FILE...`               | A photo of the ground from above, shown in the distance. See below.                          |

@@ -108,6 +108,10 @@ def validate_course(c, id):
                         "stooksBelow" not in op or _num(op["stooksBelow"]),
                         "scenery.options.stooksBelow must be a height",
                     )
+                    need(
+                        "buildings" not in op or isinstance(op["buildings"], bool),
+                        "scenery.options.buildings must be true or false",
+                    )
                     smoke = op.get("smoke")
                     need(
                         "smoke" not in op or (isinstance(smoke, list) and all(_point(p, 2) for p in smoke)),
