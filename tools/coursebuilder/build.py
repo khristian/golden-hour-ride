@@ -45,6 +45,7 @@ class Options:
     sheep_above: float | None = None
     stooks_below: float | None = None
     smoke: list = field(default_factory=list)  # [(lat, lon), ...]
+    bridges: list = field(default_factory=list)  # [((lat, lon), (lat, lon)), ...]: bridges OpenStreetMap misses
     credits: list = field(default_factory=list)  # [{text, licence, url?}, ...]
     keep_route: bool = False
     imagery: list | None = None  # photos of the ground from above
@@ -90,6 +91,8 @@ def command_line(o, route):
         a += ["--stooks-below", _num(o.stooks_below)]
     for lat, lon in o.smoke:
         a += ["--smoke", f"{lat},{lon}"]
+    for (la0, lo0), (la1, lo1) in o.bridges:
+        a += ["--bridge", f"{la0},{lo0},{la1},{lo1}"]
     if o.buildings:
         a.append("--buildings")
     if not o.osm:
@@ -193,6 +196,12 @@ def build(o, log=print):
         heights, crossed = across_bridges(line, heights, osm.bridges(frame, o.cache_dir))
         if crossed:
             log(f"road: drawn straight across {crossed} bridge{'s' if crossed > 1 else ''} (from OpenStreetMap)")
+    if o.bridges:  # bridges given on the command line: a line drawn along the route itself, so matched closely
+        given = [[to_xy.transform(lo, la) for la, lo in ends] for ends in o.bridges]
+        heights, crossed = across_bridges(line, heights, given, near=15)
+        log(f"road: drawn straight across {crossed} given bridge{'s' if crossed != 1 else ''} (--bridge)")
+        if crossed < len(given):
+            raise BuildError("a --bridge isn't along the route: give two points on the route's line, either end of it")
     heights = smooth(heights)
     for k, (j, w) in enumerate(level):  # a road ridden again is as high as the first time, from lane to lane
         if j >= 0:

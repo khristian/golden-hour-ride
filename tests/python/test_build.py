@@ -300,3 +300,47 @@ def test_shared_roads_drop_short_spurs(options, tmp_path):
     course, road, _ = read_course(options().courses_dir)
     assert {p[3] for p in road} == {0, 2}  # the first lap, and the second on it: no lanes
     assert min(world(course, x, z)[1] for x, _, z, _ in road) > N0 - 310  # and no spur
+
+
+def _ditch(e, n):
+    """The plane, with an 8 m deep ditch 50 m wide running north to south through the middle of the loop."""
+    return plane(e, n) - np.where(np.abs(e - E0) < 25, 8.0, 0.0)
+
+
+def test_a_bridge_given_on_the_command_line(options, tmp_path):
+    write_dtm(tmp_path / "dtm" / "ditch.tif", UTM, WEST, NORTH, 2, SPAN // 2, SPAN // 2, height_at=_ditch)
+    to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
+    lon0, lat0 = to_ll.transform(E0 - 60, N0 - 300)  # across the ditch on the south side only
+    lon1, lat1 = to_ll.transform(E0 + 60, N0 - 300)
+    logs = []
+    build(options(bridges=[((lat0, lon0), (lat1, lon1))]), log=logs.append)
+    assert "road: drawn straight across 1 given bridge (--bridge)" in logs
+    course, road, _ = read_course(options().courses_dir)
+    south = [(world(course, x, z), y) for x, y, z in road if abs(world(course, x, z)[1] - (N0 - 300)) < 5]
+    north = [(world(course, x, z), y) for x, y, z in road if abs(world(course, x, z)[1] - (N0 + 300)) < 5]
+    over = lambda side: max(plane(e, n) - y for (e, n), y in side if abs(e - E0) < 15)  # noqa: E731
+    assert over(south) < 0.5  # straight across
+    assert over(north) > 4  # down into the ditch and up again
+    command = json.loads((Path(options().courses_dir) / "test-loop" / "build.json").read_text())["command"]
+    assert f"--bridge {lat0},{lon0},{lat1},{lon1}" in command
+
+
+def test_a_bridge_off_the_route_is_refused(options, tmp_path):
+    write_dtm(tmp_path / "dtm" / "plane.tif", UTM, WEST, NORTH, 2, SPAN // 2, SPAN // 2)
+    to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
+    lon0, lat0 = to_ll.transform(E0 - 60, N0)  # through the middle of the loop, nowhere near the road
+    lon1, lat1 = to_ll.transform(E0 + 60, N0)
+    with pytest.raises(BuildError, match="isn't along the route"):
+        build(options(bridges=[((lat0, lon0), (lat1, lon1))]), log=lambda *_: None)
+
+
+def test_bridge_on_the_command_line():
+    from tools.coursebuilder.__main__ import parser
+
+    a = parser().parse_args(
+        ["build", "--id", "x", "--name", "X", "--route", "r.gpx", "--dtm", "d", "--heights-credit", "H",
+         "--heights-licence", "L", "--bridge", "38.92166,-76.99624,38.92067,-76.99679"]
+    )  # fmt: skip
+    assert a.bridges == [((38.92166, -76.99624), (38.92067, -76.99679))]
+    with pytest.raises(SystemExit):
+        parser().parse_args(["build", "--bridge", "38.9,-77.0"])
