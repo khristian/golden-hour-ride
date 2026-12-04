@@ -150,7 +150,7 @@ def validate_road(c, road):
 
 
 def validate_scenery(c, sc):
-    """scenery.json: buildings, trees, lines and the woodland mask, all optional."""
+    """scenery.json: buildings, trees, lines and the woodland and water masks, all optional."""
     name = c["scenery"]["file"]
     if not _obj(sc):
         return [f"{name} must be an object"]
@@ -158,11 +158,11 @@ def validate_scenery(c, sc):
     for key, n in (("buildings", 7), ("trees", 2), ("lines", 5)):
         if key in sc and not (isinstance(sc[key], list) and all(_point(p, n) for p in sc[key])):
             bad.append(f"{name}: {key} must be a list of {n}-number entries")
-    if "woods" in sc:
-        chars = 4 * math.ceil(math.ceil((c["terrain"]["cells"] + 1) ** 2 / 8) / 3)
-        w = sc["woods"]
-        if not isinstance(w, str) or (w != "" and (len(w) != chars or not _BASE64.fullmatch(w))):
-            bad.append(f"{name}: woods must be {chars} characters of base64 (one bit per terrain point)")
+    chars = 4 * math.ceil(math.ceil((c["terrain"]["cells"] + 1) ** 2 / 8) / 3)
+    for key in ("woods", "water"):
+        w = sc.get(key)
+        if key in sc and (not isinstance(w, str) or (w != "" and (len(w) != chars or not _BASE64.fullmatch(w)))):
+            bad.append(f"{name}: {key} must be {chars} characters of base64 (one bit per terrain point)")
     return bad
 
 

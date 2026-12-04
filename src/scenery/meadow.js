@@ -8,7 +8,7 @@ import { nearRoad } from '../course/road.js';
 import { H, TC, TG, TS, TW, tGeo, tPos } from '../course/terrain.js';
 import { grassMat, tuftGeo } from './grass.js';
 import { stamps } from './pastoral.js';
-import { XMAS } from '../course/course.js';
+import { XMAS, real } from '../course/course.js';
 import { onQuality } from '../render/quality.js';
 
 const rnd = makeRandom('meadow');
@@ -23,7 +23,7 @@ const rnd = makeRandom('meadow');
       [
         H[k],
         nr ? Math.min(nr.d, 100) : 100,
-        Math.max(mix[k * 2], mix[k * 2 + 1]),
+        real?.hasWater && real.water(tPos[k * 3], tPos[k * 3 + 2]) ? 1 : Math.max(mix[k * 2], mix[k * 2 + 1]), // no grass on water
         smooth(0.3, 0.7, fbm(tPos[k * 3] / 45, tPos[k * 3 + 2] / 45, 3)),
       ],
       k * 4,

@@ -103,7 +103,7 @@ export function validateRoad(c, road) {
   return out >= 0 ? [`${c.road}: point ${out} is outside the terrain`] : [];
 }
 
-// scenery.json: buildings, trees, lines and the woodland mask, all optional.
+// scenery.json: buildings, trees, lines and the woodland and water masks, all optional.
 export function validateScenery(c, sc) {
   if (!isObj(sc)) return [`${c.scenery.file} must be an object`];
   const bad = [];
@@ -114,11 +114,11 @@ export function validateScenery(c, sc) {
   ])
     if (sc[key] !== undefined && !(Array.isArray(sc[key]) && sc[key].every((p) => isPoint(p, n))))
       bad.push(`${c.scenery.file}: ${key} must be a list of ${n}-number entries`);
-  if (sc.woods !== undefined) {
-    const bytes = Math.ceil((c.terrain.cells + 1) ** 2 / 8),
-      chars = 4 * Math.ceil(bytes / 3);
-    if (typeof sc.woods !== 'string' || (sc.woods !== '' && (sc.woods.length !== chars || !isBase64(sc.woods))))
-      bad.push(`${c.scenery.file}: woods must be ${chars} characters of base64 (one bit per terrain point)`);
+  const chars = 4 * Math.ceil(Math.ceil((c.terrain.cells + 1) ** 2 / 8) / 3);
+  for (const key of ['woods', 'water']) {
+    const m = sc[key];
+    if (m !== undefined && (typeof m !== 'string' || (m !== '' && (m.length !== chars || !isBase64(m)))))
+      bad.push(`${c.scenery.file}: ${key} must be ${chars} characters of base64 (one bit per terrain point)`);
   }
   return bad;
 }

@@ -7,7 +7,7 @@ import { uTime } from '../uniforms.js';
 import { scene } from '../render/renderer.js';
 import { N, P, R, T } from '../course/road.js';
 import { meshH } from '../course/terrain.js';
-import { XMAS } from '../course/course.js';
+import { XMAS, real } from '../course/course.js';
 import { onQuality } from '../render/quality.js';
 
 const V3 = THREE.Vector3;
@@ -84,6 +84,7 @@ export const chunks = [];
       ps.set(x, y - 0.03, z);
       q.setFromAxisAngle(up, rnd() * 6.283);
       sc.set(0.5 + rnd() * 0.5, tall, 0.5 + rnd() * 0.5);
+      if (real?.hasWater && real.water(x, z)) sc.setScalar(0); // none on water
       mesh.setMatrixAt(k, m4.compose(ps, q, sc));
       mesh.setColorAt(k, col.setHSL(0.19 + rnd() * 0.07, 0.25 + rnd() * 0.25, 0.5 + rnd() * 0.25));
     }

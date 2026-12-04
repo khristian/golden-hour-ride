@@ -1,4 +1,4 @@
-"""Scenery from OpenStreetMap: buildings, single trees, woodland, hedges and walls; and road bridges.
+"""Scenery from OpenStreetMap: buildings, single trees, woodland, hedges and walls; water; and road bridges.
 
 Fetched from the Overpass API for the terrain square and cached, so a rebuild doesn't fetch again.
 OpenStreetMap data is © OpenStreetMap contributors, under the ODbL.
@@ -182,6 +182,12 @@ def convert(elements, frame, road_xz):
 
 def woods_mask(frame, woods, holes):
     """Woodland as one bit per terrain grid point (row 0 at the north edge), base64-encoded."""
+    return _encode(_mask(frame, woods, holes))
+
+
+def _mask(frame, fills, holes):
+    """Polygons (local metres) as one byte per terrain grid point, row 0 at the north edge: 1 inside a fill, 0
+    inside a hole (holes win)."""
     cells, size, half = frame.cells, frame.size, frame.half
     w = cells + 1
     mask = bytearray(w * w)
@@ -205,15 +211,129 @@ def woods_mask(frame, woods, holes):
                 for ix in range(left, right + 1):
                     mask[iz * w + ix] = val
 
-    for p in woods:
+    for p in fills:
         fill(p, 1)
     for p in holes:
         fill(p, 0)
+    return mask
+
+
+def _encode(mask):
     bits = bytearray((len(mask) + 7) // 8)
     for i, v in enumerate(mask):
         if v:
             bits[i >> 3] |= 1 << (i & 7)
     return base64.b64encode(bytes(bits)).decode()
+
+
+# --- Water
+
+
+WATER_CLEAR = 8.0  # metres: no water this close to the road, whatever the map says (a quay, a causeway, a ford)
+
+
+def water_query(south, west, north, east):
+    box = f"({south:.6f},{west:.6f},{north:.6f},{east:.6f})"
+    return f"""[out:json][timeout:180];
+(
+  way["natural"="water"]{box};
+  way["waterway"="riverbank"]{box};
+  way["landuse"="reservoir"]{box};
+  relation["natural"="water"]{box};
+  relation["waterway"="riverbank"]{box};
+  relation["landuse"="reservoir"]{box};
+);
+out geom;"""
+
+
+def _is_water(tags):
+    return tags.get("natural") == "water" or tags.get("waterway") == "riverbank" or tags.get("landuse") == "reservoir"
+
+
+def rings(ways):
+    """Join ways (lists of points) end to end into closed rings. A multipolygon's outline is often drawn as many
+    ways, each only part of the ring, in either direction. Pieces that never close are left out."""
+    done, open_ = [], [list(w) for w in ways if len(w) >= 2]
+    while open_:
+        ring = open_.pop()
+        while ring[0] != ring[-1]:
+            for i, w in enumerate(open_):
+                if w[0] == ring[-1]:
+                    ring += w[1:]
+                elif w[-1] == ring[-1]:
+                    ring += w[-2::-1]
+                elif w[-1] == ring[0]:
+                    ring = w[:-1] + ring
+                elif w[0] == ring[0]:
+                    ring = w[:0:-1] + ring
+                else:
+                    continue
+                open_.pop(i)
+                break
+            else:
+                break  # nothing joins on: an unfinished ring (cut off by the query's box, or a mapping error)
+        if ring[0] == ring[-1] and len(ring) >= 4:
+            done.append(ring)
+    return done
+
+
+def water_mask(elements, frame, road_xz):
+    """Lakes, rivers and reservoirs as one bit per terrain grid point, base64-encoded, and how many points are water.
+    Islands (a multipolygon's inner rings) are left dry, and so is the road and WATER_CLEAR metres either side."""
+    to_xy = frame.lonlat()
+
+    def local(p):
+        return frame.local(*to_xy.transform(p[1], p[0], direction="INVERSE"))
+
+    def key(geom):
+        return [(g["lat"], g["lon"]) for g in geom]
+
+    fills, holes = [], []
+    for e in elements:
+        if not _is_water(e.get("tags", {})):
+            continue
+        if e["type"] == "way" and len(e.get("geometry") or []) >= 4:
+            g = key(e["geometry"])
+            if g[0] == g[-1]:
+                fills.append([local(p) for p in g])
+        elif e["type"] == "relation":
+            members = [m for m in e.get("members", []) if m.get("type") == "way" and m.get("geometry")]
+            for role, out in (("outer", fills), ("inner", holes)):
+                parts = [key(m["geometry"]) for m in members if (m.get("role") or "outer") == role]
+                out.extend([local(p) for p in r] for r in rings(parts))
+    mask = _mask(frame, fills, holes)
+    _clear_road(mask, frame, road_xz, WATER_CLEAR)
+    n = sum(mask)
+    return (_encode(mask) if n else ""), n
+
+
+def _clear_road(mask, frame, road_xz, clear):
+    """Set the grid points within `clear` metres of the road line (a closed loop) to 0."""
+    cells, size, half = frame.cells, frame.size, frame.half
+    w, step = cells + 1, size / cells
+    pts = list(road_xz)
+    for (x1, z1), (x2, z2) in zip(pts, pts[1:] + pts[:1]):
+        dx, dz = x2 - x1, z2 - z1
+        ll = dx * dx + dz * dz
+        ix0 = max(0, math.floor((min(x1, x2) - clear + half) / step))
+        ix1 = min(cells, math.ceil((max(x1, x2) + clear + half) / step))
+        iz0 = max(0, math.floor((min(z1, z2) - clear + half) / step))
+        iz1 = min(cells, math.ceil((max(z1, z2) + clear + half) / step))
+        for iz in range(iz0, iz1 + 1):
+            z = -half + iz * step
+            for ix in range(ix0, ix1 + 1):
+                x = -half + ix * step
+                t = 0.0 if ll == 0 else max(0.0, min(1.0, ((x - x1) * dx + (z - z1) * dz) / ll))
+                if (x - x1 - t * dx) ** 2 + (z - z1 - t * dz) ** 2 <= clear * clear:
+                    mask[iz * w + ix] = 0
+
+
+def water(frame, road_xz, cache_dir):
+    """Fetch the OpenStreetMap water in a course's terrain square: the mask for scenery.json (empty if there is
+    none) and how many grid points are water. A query of its own, so other scenery's cache is unchanged."""
+    west, south, east, north = frame.bounds_lonlat()
+    data = fetch(water_query(south, west, north, east), cache_dir)
+    return water_mask(data.get("elements", []), frame, road_xz)
 
 
 def bridge_query(south, west, north, east):

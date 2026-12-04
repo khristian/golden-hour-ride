@@ -46,7 +46,7 @@ The app treats both kinds of course the same way through `course.json`: a `proce
 
 `real` is the survey course's data: `size`, `cells` and `h` (heights), `road`, `buildings`, `trees`, `lines`, and `wood(x, z)`. Modules check `real` to choose between surveyed and generated ground, and `course.scenery.style` for how to dress it.
 
-Trees go where `wood(x, z)` says there is woodland, at most 26,000 of them. Where there is little woodland they cover it evenly; where there is a lot (more than about 9 km², as in Gatineau Park), they are planted near the road instead, thinning with distance. Beyond about 150 m, wooded ground is drawn in a canopy colour, so distant forest reads as forest. A course with a photo of the ground from above (`ground.jpg`, see the course format) has its ground coloured from the photo instead beyond 60–80 m, with a light tint of it nearer; the photo loads after the ride starts and fades in.
+Trees go where `wood(x, z)` says there is woodland, at most 26,000 of them. Where there is little woodland they cover it evenly; where there is a lot (more than about 9 km², as in Gatineau Park), they are planted near the road instead, thinning with distance. Beyond about 150 m, wooded ground is drawn in a canopy colour, so distant forest reads as forest. Water (scenery.json's `water` mask, from OpenStreetMap) is drawn on the ground itself, which in a DTM is the water's flat surface: dark and smooth, so it mirrors the sky's environment map and the sun, with a light ripple; grass, trees and sheep keep off it. A course with a photo of the ground from above (`ground.jpg`, see the course format) has its ground coloured from the photo instead beyond 60–80 m, with a light tint of it nearer; the photo loads after the ride starts and fades in.
 
 ## Random numbers
 
@@ -86,7 +86,7 @@ Each frame, `ride.js`:
 | `frame.py`    | Chooses the working coordinate system and the terrain square.                                                   |
 | `dtm.py`      | Reads DTM files of any format and coordinate system; fine heights by the road; the terrain grid; filling holes. |
 | `road.py`     | Road surface heights, straight across bridges, smoothing and statistics.                                        |
-| `osm.py`      | OpenStreetMap features from Overpass, cached: scenery, the woodland mask, and road bridges.                     |
+| `osm.py`      | OpenStreetMap features from Overpass, cached: scenery, the woodland and water masks, and road bridges.          |
 | `course.py`   | Writes the course folder and the index.                                                                         |
 | `validate.py` | The format checks.                                                                                              |
 | `ea.py`       | `fetch-ea`: Environment Agency LiDAR tiles for England.                                                         |

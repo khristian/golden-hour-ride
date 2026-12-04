@@ -231,11 +231,16 @@ def build(o, log=print):
         options["smoke"] = [[round(v, 1) for v in frame.local(*to_xy.transform(lo, la))] for la, lo in o.smoke]
     if o.osm:
         log("scenery: fetching OpenStreetMap features (cached after the first time)")
-        scenery, osm_as_of = osm.scenery(frame, [(p[0], p[2]) for p in road], o.cache_dir)
+        road_xz = [(p[0], p[2]) for p in road]
+        scenery, osm_as_of = osm.scenery(frame, road_xz, o.cache_dir)
         log(
             f"scenery: {len(scenery['buildings'])} buildings, {len(scenery['trees'])} single trees, "
             f"{len(scenery['lines'])} hedge and wall pieces"
         )
+        water, wet = osm.water(frame, road_xz, o.cache_dir)
+        if wet:
+            scenery["water"] = water
+            log(f"scenery: water over {wet * (frame.size / frame.cells) ** 2 / 1e6:.2f} km²")
         credits.append(dict(osm.CREDIT))
     if scenery is not None or o.scenery_style != "plain" or options:
         course["scenery"] = {
