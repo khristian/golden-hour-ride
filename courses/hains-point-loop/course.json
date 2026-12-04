@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "id": "hains-point-loop",
+  "name": "Hains Point Loop",
+  "shortName": "Hains Point",
+  "description": "Round East Potomac Park on Ohio Drive, out to Hains Point between the Washington Channel and the Potomac.",
+  "kind": "survey",
+  "loop": true,
+  "start": 2300,
+  "origin": {
+    "crs": "EPSG:26918",
+    "x": 324060,
+    "y": 4304130
+  },
+  "terrain": {
+    "file": "terrain.bin",
+    "size": 5000,
+    "cells": 500,
+    "min": -6.1236677169799805,
+    "max": 53.819461822509766
+  },
+  "road": "road.json",
+  "imagery": {
+    "file": "ground.jpg",
+    "size": 2048
+  },
+  "scenery": {
+    "file": "scenery.json",
+    "style": "plain",
+    "options": {}
+  },
+  "credits": [
+    {
+      "text": "Heights: U.S. Geological Survey 3D Elevation Program (3DEP) 1 m DEM, public domain.",
+      "licence": "Public domain",
+      "url": "https://www.usgs.gov/3d-elevation-program"
+    },
+    {
+      "text": "Route: Haines Point Loop on Ride with GPS (route 31735549), along roads © OpenStreetMap contributors.",
+      "licence": "ODbL-1.0",
+      "url": "https://ridewithgps.com/routes/31735549"
+    },
+    {
+      "text": "Ground from above: contains modified Copernicus Sentinel data 2025.",
+      "licence": "Copernicus Sentinel data licence",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+    },
+    {
+      "text": "Buildings, woods and hedges © OpenStreetMap contributors.",
+      "licence": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright"
+    }
+  ]
+}

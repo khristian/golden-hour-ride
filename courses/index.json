@@ -19,5 +19,12 @@
     "shortName": "Gatineau",
     "lengthKm": 41.0,
     "climbM": 668
+  },
+  {
+    "id": "hains-point-loop",
+    "name": "Hains Point Loop",
+    "shortName": "Hains Point",
+    "lengthKm": 5.2,
+    "climbM": 7
   }
 ]
