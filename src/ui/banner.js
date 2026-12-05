@@ -16,20 +16,28 @@ if (marks.length) document.body.append(box);
 
 let last = NaN,
   until = 0;
+const queue = []; // markers reached while another's banner is up: each has its turn
+const show = (m, now) => {
+  title.textContent = m.title; // text, not HTML: course files are contributed
+  detail.textContent = m.detail ?? '';
+  box.classList.add('on');
+  until = now + SHOW;
+};
 export function updateBanner(s, now) {
   if (!marks.length) return;
   if (!Number.isNaN(last)) {
     const k = reached(last, s, ats, LEN, LEAD);
     if (k >= 0) {
-      title.textContent = marks[k].title; // text, not HTML: course files are contributed
-      detail.textContent = marks[k].detail ?? '';
-      box.classList.add('on');
-      until = now + SHOW;
+      if (until) queue.push(marks[k]);
+      else show(marks[k], now);
     }
   }
   last = s;
   if (until && now > until) {
-    box.classList.remove('on');
-    until = 0;
+    if (queue.length) show(queue.shift(), now);
+    else {
+      box.classList.remove('on');
+      until = 0;
+    }
   }
 }

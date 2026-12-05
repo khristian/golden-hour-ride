@@ -268,6 +268,51 @@ def test_street_signs():
     assert osm.short_name("Ohio Drive Southwest") == "Ohio Dr SW"
 
 
+def test_landmark_footprints():
+    """A landmark is the building whose outline holds its point (a way, or a multipolygon's outer ring), or else the
+    nearest; its box gives the size and direction, and it covers the ordinary buildings on it."""
+    from tools.coursebuilder import landmarks
+
+    frame = Frame(CRS.from_user_input(UTM), 500_000, 5_700_000, 1000)
+    to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
+
+    def ring(x0, z0, x1, z1):
+        return [dict(zip(("lon", "lat"), to_ll.transform(500_000 + x, 5_700_000 - z)))
+                for x, z in [(x0, z0), (x1, z0), (x1, z1), (x0, z1), (x0, z0)]]  # fmt: skip
+
+    hall = {"type": "way", "tags": {"building": "yes", "height": "30"}, "geometry": ring(-60, -15, 60, 15)}
+    shed = {"type": "way", "tags": {"building": "shed"}, "geometry": ring(25, 20, 31, 26)}  # nearer the point's centre
+    temple = {"type": "relation", "tags": {"building": "yes"}, "members": [
+        {"type": "way", "role": "outer", "geometry": ring(200, 200, 240, 240)},
+        {"type": "way", "role": "inner", "geometry": ring(215, 215, 225, 225)},
+    ]}  # fmt: skip
+    lm = landmarks.make([shed, hall], frame, "Hall", (28, 10), "arches")
+    assert (lm["w"], lm["d"], lm["h"]) == pytest.approx((120, 30, 30), abs=0.5)  # the hall holds the point
+    assert lm["x"] == pytest.approx(0, abs=0.5) and lm["z"] == pytest.approx(0, abs=0.5)
+    assert landmarks.make([hall], frame, "Hall", (0, 0), "box", 45)["h"] == 45  # a height given wins
+    t = landmarks.make([temple], frame, "Temple", (220, 205), "dome")
+    assert (t["w"], t["d"]) == pytest.approx((40, 40), abs=0.5) and t["x"] == pytest.approx(220, abs=0.5)
+    assert landmarks.covers(lm, 50, 10) and not landmarks.covers(lm, 50, 30)
+    place = landmarks.make([], frame, "Basin", (5, 6), "none")
+    assert place == {"name": "Basin", "shape": "none", "x": 5, "z": 6} and not landmarks.covers(place, 5, 6)
+    with pytest.raises(BuildError, match="no OpenStreetMap building"):
+        landmarks.make([], frame, "Nothing", (0, 0), "box")
+
+
+def test_landmarks_are_named_on_their_nearest_passes():
+    """A landmark is named at the nearest approach of each pass that comes nearly as near as the nearest: not on the
+    far side of a loop."""
+    from tools.coursebuilder import landmarks
+
+    # east along z = 50, back west along z = 300: the landmark at the origin is 50 m from one pass, 300 m from the other
+    road = [(x, 50.0) for x in range(-3000, 3000, 10)] + [(x, 300.0) for x in range(3000, -3000, -10)]
+    lm = {"name": "Hall"}
+    assert [m["at"] for m in landmarks.banners(road, lm, (0, 0))] == pytest.approx([3000], abs=1)
+    # from the middle, both passes are 125 m away: both are named
+    assert len(landmarks.banners(road, lm, (0, 175))) == 2
+    assert landmarks.banners(road, lm, (0, 2000)) == []  # too far from either
+
+
 # --- JSON layout
 
 

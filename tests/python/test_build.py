@@ -417,3 +417,48 @@ def test_marker_on_the_command_line():
 def test_street_signs_need_openstreetmap(options):
     with pytest.raises(BuildError, match="--street-signs needs OpenStreetMap"):
         build(options(street_signs=True, osm=False), log=lambda *_: None)
+
+
+def test_landmarks(options, tmp_path, monkeypatch):
+    """A landmark is drawn from the OpenStreetMap building at its point and named in a banner where the route passes
+    near; a place with no shape only in a banner. OpenStreetMap is credited even without --osm's scenery."""
+    from tools.coursebuilder import osm
+
+    write_dtm(tmp_path / "dtm" / "plane.tif", UTM, WEST, NORTH, 2, SPAN // 2, SPAN // 2)
+    to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
+    ring = [to_ll.transform(E0 + x, N0 + y) for x, y in [(-20, -10), (20, -10), (20, 10), (-20, 10), (-20, -10)]]
+    hall = {"type": "way", "tags": {"building": "yes"}, "geometry": [{"lon": lo, "lat": la} for lo, la in ring]}
+    monkeypatch.setattr(osm, "fetch", lambda q, cache_dir: {"elements": [hall]})
+    lon, lat = to_ll.transform(E0, N0)  # the middle of the loop
+    blon, blat = to_ll.transform(E0, N0 - 320)  # just outside its south side
+    lms = [("Big Hall", lat, lon, "capitol", 60.0), ("Basin", blat, blon, "none", None)]
+    build(options(landmarks=lms), log=lambda *_: None)
+    course, _, _ = read_course(options().courses_dir)
+    scenery = json.loads((Path(options().courses_dir) / "test-loop" / "scenery.json").read_text())
+    big, basin = scenery["landmarks"]
+    assert (big["name"], big["shape"], big["h"]) == ("Big Hall", "capitol", 60.0)
+    assert (big["w"], big["d"]) == pytest.approx((40, 20), abs=0.5)
+    assert basin == {"name": "Basin", "shape": "none", "x": pytest.approx(0, abs=0.5), "z": pytest.approx(320, abs=1)}
+    assert {m["title"] for m in course["markers"]} == {"Big Hall", "Basin"}
+    assert any("OpenStreetMap" in c["text"] for c in course["credits"])
+    words = shlex.split(json.loads((Path(options().courses_dir) / "test-loop" / "build.json").read_text())["command"])
+    assert words[words.index("--landmark") + 1] == f"Big Hall|{lat},{lon}|capitol|60"
+
+
+def test_landmark_on_the_command_line():
+    from tools.coursebuilder.__main__ import parser
+
+    base = ["build", "--id", "x", "--name", "X", "--route", "r.gpx", "--dtm", "d", "--heights-credit", "H",
+            "--heights-licence", "L"]  # fmt: skip
+    a = parser().parse_args(
+        base + ["--landmark", "Washington Monument|38.88948,-77.0352|obelisk", "--landmark", "Union Station|38.8974,"
+                "-77.0062|arches|30", "--landmark", "Hall|38.9,-77.0"]
+    )  # fmt: skip
+    assert a.landmarks == [
+        ("Washington Monument", 38.88948, -77.0352, "obelisk", None),
+        ("Union Station", 38.8974, -77.0062, "arches", 30.0),
+        ("Hall", 38.9, -77.0, "box", None),
+    ]
+    for bad in ("Hall", "Hall|38.9,-77.0|spire", "Hall|38.9,-77.0|box|-3", "|38.9,-77.0"):
+        with pytest.raises(SystemExit):
+            parser().parse_args(base + ["--landmark", bad])

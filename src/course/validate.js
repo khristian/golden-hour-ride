@@ -115,6 +115,8 @@ export function validateRoad(c, road) {
 }
 
 // scenery.json: buildings, trees, lines, street signs and the woodland, water and golf masks, all optional.
+export const LANDMARK_SHAPES = ['box', 'obelisk', 'dome', 'capitol', 'arches', 'none'];
+
 export function validateScenery(c, sc) {
   if (!isObj(sc)) return [`${c.scenery.file} must be an object`];
   const bad = [];
@@ -135,6 +137,17 @@ export function validateScenery(c, sc) {
     typeof s[3] === 'string';
   if (sc.signs !== undefined && !(Array.isArray(sc.signs) && sc.signs.every(sign)))
     bad.push(`${c.scenery.file}: signs must be a list of [metres along the road, angle, street, street ridden]`);
+  const landmark = (l) =>
+    isObj(l) &&
+    isText(l.name) &&
+    LANDMARK_SHAPES.includes(l.shape) &&
+    isNum(l.x) &&
+    isNum(l.z) &&
+    (l.shape === 'none' || (['w', 'd', 'h'].every((k) => isNum(l[k]) && l[k] > 0) && isNum(l.ang)));
+  if (sc.landmarks !== undefined && !(Array.isArray(sc.landmarks) && sc.landmarks.every(landmark)))
+    bad.push(
+      `${c.scenery.file}: landmarks must be a list of { name, shape (${LANDMARK_SHAPES.join(', ')}), x, z, w, d, ang, h }`,
+    );
   const chars = 4 * Math.ceil(Math.ceil((c.terrain.cells + 1) ** 2 / 8) / 3);
   for (const key of ['woods', 'water', 'golf', 'fairway']) {
     const m = sc[key];

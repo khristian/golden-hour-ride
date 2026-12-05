@@ -80,6 +80,7 @@ if (course.kind === 'survey') {
     trees: scenery.trees ?? [],
     lines: scenery.lines ?? [],
     signs: scenery.signs ?? [], // street signs: [metres along road.json's points, angle, street, street ridden]
+    landmarks: scenery.landmarks ?? [], // famous buildings: { name, shape, x, z, w, d, ang, h }
     // is this spot mapped as woodland? as water (a lake, a river)?
     wood: (x, z) => bit(wb, x, z),
     water: (x, z) => bit(hb, x, z),

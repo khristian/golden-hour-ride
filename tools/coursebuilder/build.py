@@ -12,7 +12,7 @@ import numpy as np
 import rasterio
 from pyproj import CRS, Transformer
 
-from . import BuildError, imagery, osm
+from . import BuildError, imagery, landmarks, osm
 from .course import write, write_json
 from .dtm import Dtm
 from .frame import choose_crs, crs_name, square_around
@@ -49,6 +49,7 @@ class Options:
     smoke: list = field(default_factory=list)  # [(lat, lon), ...]
     bridges: list = field(default_factory=list)  # [((lat, lon), (lat, lon)), ...]: bridges OpenStreetMap misses
     markers: list = field(default_factory=list)  # [(title, lat, lon, laps or None), ...]: places shown on the way
+    landmarks: list = field(default_factory=list)  # [(name, lat, lon, shape, height or None), ...]
     credits: list = field(default_factory=list)  # [{text, licence, url?}, ...]
     keep_route: bool = False
     imagery: list | None = None  # photos of the ground from above
@@ -98,6 +99,8 @@ def command_line(o, route):
         a += ["--bridge", f"{la0},{lo0},{la1},{lo1}"]
     for title, lat, lon, laps in o.markers:
         a += ["--marker", "|".join([title, f"{lat},{lon}", *([str(laps)] if laps else [])])]
+    for name, lat, lon, shape, height in o.landmarks:
+        a += ["--landmark", "|".join([name, f"{lat},{lon}", shape, *([_num(height)] if height else [])])]
     if o.buildings:
         a.append("--buildings")
     if o.street_signs:
@@ -255,16 +258,21 @@ def build(o, log=print):
         "terrain": {"file": "terrain.bin", "size": frame.size, "cells": frame.cells},
         "road": "road.json",
     }
+    marks = []
+    road_xz = [(p[0], p[2]) for p in road]
     if o.markers:
-        road_xz = [(p[0], p[2]) for p in road]
-        course["markers"] = sorted(
-            (
-                m
-                for title, lat, lon, laps in o.markers
-                for m in place(road_xz, title, frame.local(*to_xy.transform(lon, lat)), laps)
-            ),
-            key=lambda m: m["at"],
-        )
+        marks += [
+            m
+            for title, lat, lon, laps in o.markers
+            for m in place(road_xz, title, frame.local(*to_xy.transform(lon, lat)), laps)
+        ]
+    sights = []
+    if o.landmarks:
+        sights, named = landmarks.fetch_all(o.landmarks, frame, road_xz, o.cache_dir)
+        marks += named
+        log("landmarks: " + ", ".join(f"{lm['name']} ({lm['shape']})" for lm in sights))
+    if marks:
+        course["markers"] = sorted(marks, key=lambda m: m["at"])
         log(
             "markers: "
             + "; ".join(
@@ -309,6 +317,14 @@ def build(o, log=print):
             scenery["golf"], scenery["fairway"] = golf, fairway
             credits[-1]["text"] = osm.GOLF_CREDIT
             log(f"scenery: golf courses over {greens * (frame.size / frame.cells) ** 2 / 1e6:.2f} km²")
+    if sights:  # the landmarks, in place of the ordinary buildings on their footprints
+        scenery = scenery if scenery is not None else {}
+        scenery["landmarks"] = sights
+        scenery["buildings"] = [
+            b for b in scenery.get("buildings", []) if not any(landmarks.covers(lm, b[0], b[1]) for lm in sights)
+        ]
+        if not any(c.get("url") == osm.CREDIT["url"] for c in credits):  # (built with --no-osm)
+            credits.append({**osm.CREDIT, "text": "Landmarks © OpenStreetMap contributors."})
     if scenery is not None or o.scenery_style != "plain" or options:
         course["scenery"] = {
             **({"file": "scenery.json"} if scenery is not None else {}),
