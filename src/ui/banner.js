@@ -1,7 +1,7 @@
 // The banner: a marker's name (course.json's markers), and its lap, shown for a few seconds as the rider reaches it.
 import { course } from '../course/course.js';
 import { LEN, alongRoad } from '../course/road.js';
-import { reached } from '../markers.js';
+import { reachedAll } from '../markers.js';
 
 const LEAD = 40, // metres: shown as the board beside the road comes into view
   SHOW = 6; // seconds
@@ -16,20 +16,27 @@ if (marks.length) document.body.append(box);
 
 let last = NaN,
   until = 0;
+const queue = []; // markers reached while another's banner is up: each has its turn
+const show = (m, now) => {
+  title.textContent = m.title; // text, not HTML: course files are contributed
+  detail.textContent = m.detail ?? '';
+  box.classList.add('on');
+  until = now + SHOW;
+};
 export function updateBanner(s, now) {
   if (!marks.length) return;
   if (!Number.isNaN(last)) {
-    const k = reached(last, s, ats, LEN, LEAD);
-    if (k >= 0) {
-      title.textContent = marks[k].title; // text, not HTML: course files are contributed
-      detail.textContent = marks[k].detail ?? '';
-      box.classList.add('on');
-      until = now + SHOW;
+    for (const k of reachedAll(last, s, ats, LEN, LEAD)) {
+      if (until) queue.push(marks[k]);
+      else show(marks[k], now);
     }
   }
   last = s;
   if (until && now > until) {
-    box.classList.remove('on');
-    until = 0;
+    if (queue.length) show(queue.shift(), now);
+    else {
+      box.classList.remove('on');
+      until = 0;
+    }
   }
 }

@@ -63,6 +63,26 @@ def _marker(text):
     return parts[0], lat, lon, laps
 
 
+def _landmark(text):
+    """A landmark: "NAME|LAT,LON[|SHAPE[|HEIGHT]]"."""
+    from .landmarks import SHAPES
+
+    parts = [p.strip() for p in text.split("|")]
+    try:
+        assert 2 <= len(parts) <= 4 and parts[0]
+        lat, lon = _latlon(parts[1])
+        shape = parts[2] if len(parts) > 2 else "box"
+        assert shape in SHAPES
+        height = float(parts[3]) if len(parts) > 3 else None
+        assert height is None or height > 0
+    except (AssertionError, ValueError, argparse.ArgumentTypeError):
+        raise argparse.ArgumentTypeError(
+            f'expected "NAME|LAT,LON[|SHAPE[|HEIGHT]]", SHAPE one of {", ".join(SHAPES)}, such as '
+            f'"Washington Monument|38.88948,-77.0352|obelisk", not {text!r}'
+        ) from None
+    return parts[0], lat, lon, shape, height
+
+
 def _credit(text):
     parts = text.split("|")
     if len(parts) not in (2, 3) or not all(p.strip() for p in parts):
@@ -132,6 +152,18 @@ def parser():
         "--buildings",
         action="store_true",
         help="draw the buildings from OpenStreetMap, away from the road (a modern place; off for Leckhampton's 1800s)",
+    )
+    b.add_argument(
+        "--landmark",
+        dest="landmarks",
+        type=_landmark,
+        action="append",
+        default=[],
+        metavar='"NAME|LAT,LON[|SHAPE[|HEIGHT]]"',
+        help="a famous building at this point, drawn from its OpenStreetMap footprint in white stone, near the road "
+        "or not, and named in a banner where the route passes nearest (within 1 km; it needs the network, even "
+        "with --no-osm). SHAPE: box (the default), obelisk, dome, capitol, "
+        "arches; none names a place in a banner only. HEIGHT overrides the map's (repeatable)",
     )
     b.add_argument(
         "--street-signs",

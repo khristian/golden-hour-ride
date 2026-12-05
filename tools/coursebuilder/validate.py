@@ -166,6 +166,9 @@ def validate_road(c, road):
     return []
 
 
+LANDMARK_SHAPES = ("box", "obelisk", "dome", "capitol", "arches", "none")  # as landmarks.SHAPES
+
+
 def validate_scenery(c, sc):
     """scenery.json: buildings, trees, lines, street signs and the woodland, water and golf masks, all optional."""
     name = c["scenery"]["file"]
@@ -189,6 +192,23 @@ def validate_scenery(c, sc):
 
     if "signs" in sc and not (isinstance(sc["signs"], list) and all(sign(s) for s in sc["signs"])):
         bad.append(f"{name}: signs must be a list of [metres along the road, angle, street, street ridden]")
+
+    def landmark(lm):
+        return (
+            _obj(lm)
+            and _text(lm.get("name"))
+            and lm.get("shape") in LANDMARK_SHAPES
+            and _num(lm.get("x"))
+            and _num(lm.get("z"))
+            and (
+                lm["shape"] == "none"
+                or (all(_num(lm.get(k)) and lm[k] > 0 for k in ("w", "d", "h")) and _num(lm.get("ang")))
+            )
+        )
+
+    if "landmarks" in sc and not (isinstance(sc["landmarks"], list) and all(landmark(lm) for lm in sc["landmarks"])):
+        shapes = ", ".join(LANDMARK_SHAPES)
+        bad.append(f"{name}: landmarks must be a list of {{ name, shape ({shapes}), x, z, w, d, ang, h }}")
     chars = 4 * math.ceil(math.ceil((c["terrain"]["cells"] + 1) ** 2 / 8) / 3)
     for key in ("woods", "water", "golf", "fairway"):
         w = sc.get(key)

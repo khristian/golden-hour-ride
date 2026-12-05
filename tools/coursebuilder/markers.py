@@ -23,7 +23,7 @@ def _along(road_xz):
 
 def passes(road_xz, point, near=NEAR):
     """Each pass of the closed road line within `near` metres of point: (metres along the line at the closest
-    approach, the unit direction of travel there), in order along the line."""
+    approach, the unit direction of travel there, how near it comes), in order along the line."""
     along, total = _along(road_xz)
     n = len(road_xz)
     hits = []  # (segment, distance across, t along it)
@@ -45,10 +45,10 @@ def passes(road_xz, point, near=NEAR):
         groups[0] = groups.pop() + groups[0]  # a pass across the loop's seam
     out = []
     for g in groups:
-        k, _, t = min(g, key=lambda h: h[1])
+        k, d, t = min(g, key=lambda h: h[1])
         a, b = road_xz[k], road_xz[(k + 1) % n]
         seg = math.dist(a, b) or 1.0
-        out.append((round(along[k] + t * seg, 1), ((b[0] - a[0]) / seg, (b[1] - a[1]) / seg)))
+        out.append((round(along[k] + t * seg, 1), ((b[0] - a[0]) / seg, (b[1] - a[1]) / seg), d))
     return sorted(out)
 
 
@@ -58,7 +58,7 @@ def place(road_xz, title, point, laps=None):
     if not found:
         raise BuildError(f'the --marker "{title}" isn\'t within {NEAR:.0f} m of the route')
     first = found[0][1]
-    same = [at for at, t in found if t[0] * first[0] + t[1] * first[1] > 0]  # not the way back the other way
+    same = [at for at, t, _ in found if t[0] * first[0] + t[1] * first[1] > 0]  # not the way back the other way
     out = []
     for n, at in enumerate(same):
         m = {"at": at, "title": title}

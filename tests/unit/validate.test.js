@@ -116,6 +116,15 @@ test('scenery entries and the woodland, water and golf masks are checked', () =>
   assert.match(validateScenery(survey(), { signs: [[120, 1.57, '', 'First St']] }).join(), /signs/);
   assert.match(validateScenery(survey(), { signs: [[-1, 1.57, 'K St', '']] }).join(), /signs/);
   assert.match(validateScenery(survey(), { signs: [[1, 1.57, 'K St']] }).join(), /signs/);
+  // landmarks: a building's box and shape, or a place named only (none)
+  const lm = { name: 'Washington Monument', shape: 'obelisk', x: 1, z: 2, w: 17, d: 17, ang: 0.1, h: 169 };
+  assert.deepEqual(
+    validateScenery(survey(), { landmarks: [lm, { name: 'Tidal Basin', shape: 'none', x: 0, z: 0 }] }),
+    [],
+  );
+  assert.match(validateScenery(survey(), { landmarks: [{ ...lm, shape: 'spire' }] }).join(), /landmarks/);
+  assert.match(validateScenery(survey(), { landmarks: [{ ...lm, h: 0 }] }).join(), /landmarks/);
+  assert.match(validateScenery(survey(), { landmarks: [{ name: 'X', shape: 'box', x: 0, z: 0 }] }).join(), /landmarks/);
   // golf courses and their fairways: the same again
   assert.deepEqual(validateScenery(survey(), { golf: 'A'.repeat(chars), fairway: '' }), []);
   assert.match(validateScenery(survey(), { golf: 'AAAA' }).join(), /golf/);
