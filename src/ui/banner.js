@@ -1,7 +1,7 @@
 // The banner: a marker's name (course.json's markers), and its lap, shown for a few seconds as the rider reaches it.
 import { course } from '../course/course.js';
 import { LEN, alongRoad } from '../course/road.js';
-import { reached } from '../markers.js';
+import { reachedAll } from '../markers.js';
 
 const LEAD = 40, // metres: shown as the board beside the road comes into view
   SHOW = 6; // seconds
@@ -26,8 +26,7 @@ const show = (m, now) => {
 export function updateBanner(s, now) {
   if (!marks.length) return;
   if (!Number.isNaN(last)) {
-    const k = reached(last, s, ats, LEN, LEAD);
-    if (k >= 0) {
+    for (const k of reachedAll(last, s, ats, LEN, LEAD)) {
       if (until) queue.push(marks[k]);
       else show(marks[k], now);
     }

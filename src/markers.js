@@ -5,13 +5,16 @@
 // into `ats` (each marker's distance along the road, less `lead` metres, so the banner shows as the board comes up),
 // or -1. A jump backwards, or of half the loop or more, reaches nothing.
 export function reached(s0, s1, ats, len, lead = 0) {
+  return reachedAll(s0, s1, ats, len, lead)[0] ?? -1;
+}
+
+// Every marker reached going from s0 to s1, as reached: their indices in the order passed (two markers can stand at
+// one spot, such as two landmarks seen from the same corner, and are passed in one step).
+export function reachedAll(s0, s1, ats, len, lead = 0) {
   const moved = (((s1 - s0) % len) + len) % len;
-  if (moved === 0 || moved >= len / 2) return -1;
-  for (let k = 0; k < ats.length; k++) {
-    const ahead = (((ats[k] - lead - s0) % len) + len) % len;
-    if (ahead > 0 && ahead <= moved) return k;
-  }
-  return -1;
+  if (moved === 0 || moved >= len / 2) return [];
+  const ahead = (k) => (((ats[k] - lead - s0) % len) + len) % len;
+  return [...ats.keys()].filter((k) => ahead(k) > 0 && ahead(k) <= moved).sort((a, b) => ahead(a) - ahead(b));
 }
 
 // The markers' places: markers of the same name within `near` metres of each other on the ground (a loop's start,

@@ -161,7 +161,8 @@ def parser():
         default=[],
         metavar='"NAME|LAT,LON[|SHAPE[|HEIGHT]]"',
         help="a famous building at this point, drawn from its OpenStreetMap footprint in white stone, near the road "
-        "or not, and named in a banner on each pass within 600 m. SHAPE: box (the default), obelisk, dome, capitol, "
+        "or not, and named in a banner where the route passes nearest (within 1 km; it needs the network, even "
+        "with --no-osm). SHAPE: box (the default), obelisk, dome, capitol, "
         "arches; none names a place in a banner only. HEIGHT overrides the map's (repeatable)",
     )
     b.add_argument(

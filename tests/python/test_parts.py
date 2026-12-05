@@ -311,6 +311,9 @@ def test_landmarks_are_named_on_their_nearest_passes():
     # from the middle, both passes are 125 m away: both are named
     assert len(landmarks.banners(road, lm, (0, 175))) == 2
     assert landmarks.banners(road, lm, (0, 2000)) == []  # too far from either
+    # a compact loop, both ways within a kilometre all along: still two passes
+    small = [(x, 50.0) for x in range(-400, 400, 10)] + [(x, 300.0) for x in range(400, -400, -10)]
+    assert len(landmarks.banners(small, lm, (0, 175))) == 2
 
 
 # --- JSON layout

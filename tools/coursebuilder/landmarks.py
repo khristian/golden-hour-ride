@@ -10,7 +10,7 @@ its height comes from its tags unless one is given.
 import math
 
 from . import BuildError, osm
-from .markers import passes
+from .markers import _along
 
 SHAPES = ("box", "obelisk", "dome", "capitol", "arches", "none")
 NAMED_WITHIN = 1000.0  # metres: a landmark is named on passes of the route this near, and
@@ -97,12 +97,42 @@ def banners(road_xz, landmark, point):
     """Markers naming a landmark at the route's nearest approach on its nearest passes, either way: within
     NAMED_WITHIN, and not much farther than the nearest (a loop ridden in laps that passes it across a river, say, is
     not named every lap)."""
-    found = passes(road_xz, point, near=NAMED_WITHIN)
+    found = nearest_approaches(road_xz, point)
     if not found:
         return []
     k, extra = NAMED_NEAREST
-    reach = min(d for _, _, d in found) * k + extra
-    return [{"at": at, "title": landmark["name"]} for at, _, d in found if d <= reach]
+    reach = min(d for _, d in found) * k + extra
+    return [{"at": at, "title": landmark["name"]} for at, d in found if d <= reach]
+
+
+def nearest_approaches(road_xz, point):
+    """Each pass of the closed road line within NAMED_WITHIN of point, however near the passes run to each other (the
+    way there and back through a city both stay within a kilometre of a landmark): (metres along the line, how near),
+    where the distance is least. Two such places are one pass unless the road goes well away in between, beyond
+    NAMED_NEAREST's reach of the farther of them (a road that wiggles past a landmark passes it once)."""
+    along, _ = _along(road_xz)
+    n = len(road_xz)
+    near = []  # each point's nearest spot on its segment: (metres along, distance)
+    for k in range(n):
+        a, b = road_xz[k], road_xz[(k + 1) % n]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        ll = dx * dx + dz * dz or 1.0
+        t = max(0.0, min(1.0, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dz) / ll))
+        near.append((along[k] + t * math.sqrt(ll), math.hypot(point[0] - a[0] - t * dx, point[1] - a[1] - t * dz)))
+    dist = [d for _, d in near]
+    lows = [k for k in range(n) if dist[k] < NAMED_WITHIN and dist[k] <= dist[k - 1] and dist[k] < dist[(k + 1) % n]]
+    k_, extra = NAMED_NEAREST
+
+    def apart(i, j):  # does the road go well away between points i and j, either way round the loop?
+        lim = max(dist[i], dist[j]) * k_ + extra
+        i, j = min(i, j), max(i, j)
+        return max(dist[i : j + 1]) > lim and max(dist[j:] + dist[: i + 1]) > lim
+
+    kept = []
+    for k in sorted(lows, key=lambda k: dist[k]):  # nearest first: it stands for the rest of its pass
+        if all(apart(k, o) for o in kept):
+            kept.append(k)
+    return sorted((round(near[k][0], 1), near[k][1]) for k in kept)
 
 
 def covers(landmark, x, z, margin=3.0):

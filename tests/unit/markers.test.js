@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { places, reached } from '../../src/markers.js';
+import { places, reached, reachedAll } from '../../src/markers.js';
 
 test('a marker is reached when the rider passes it, less the lead', () => {
   const ats = [100, 500];
@@ -53,4 +53,11 @@ test('one place for the passes of a lap', () => {
       ['Bridge', 500],
     ],
   );
+});
+
+test('every marker passed in one step is reached, in order', () => {
+  assert.deepEqual(reachedAll(90, 130, [120, 100, 100, 500], 1000), [1, 2, 0]);
+  assert.deepEqual(reachedAll(990, 15, [10, 995], 1000), [1, 0]); // across the loop's end
+  assert.deepEqual(reachedAll(5, 990, [10], 1000), []); // backwards
+  assert.deepEqual(reachedAll(0, 50, [100], 1000), []);
 });
