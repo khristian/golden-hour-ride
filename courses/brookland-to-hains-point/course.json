@@ -20,6 +20,76 @@
     "max": 109.26079559326172
   },
   "road": "road.json",
+  "markers": [
+    {
+      "at": 3455.8,
+      "title": "Union Station"
+    },
+    {
+      "at": 4193.9,
+      "title": "U.S. Capitol"
+    },
+    {
+      "at": 6607.2,
+      "title": "The Wharf"
+    },
+    {
+      "at": 7511.9,
+      "title": "Washington Monument"
+    },
+    {
+      "at": 7702.6,
+      "title": "Tidal Basin"
+    },
+    {
+      "at": 7732.0,
+      "title": "Jefferson Memorial"
+    },
+    {
+      "at": 8235.7,
+      "title": "Hains Point loop",
+      "detail": "Lap 1 of 3"
+    },
+    {
+      "at": 13356.4,
+      "title": "Hains Point loop",
+      "detail": "Lap 2 of 3"
+    },
+    {
+      "at": 18482.1,
+      "title": "Hains Point loop",
+      "detail": "Lap 3 of 3"
+    },
+    {
+      "at": 23609.3,
+      "title": "Hains Point loop",
+      "detail": "Done"
+    },
+    {
+      "at": 25191.9,
+      "title": "Jefferson Memorial"
+    },
+    {
+      "at": 25219.1,
+      "title": "Tidal Basin"
+    },
+    {
+      "at": 25406.6,
+      "title": "Washington Monument"
+    },
+    {
+      "at": 26313.2,
+      "title": "The Wharf"
+    },
+    {
+      "at": 29113.0,
+      "title": "U.S. Capitol"
+    },
+    {
+      "at": 29801.0,
+      "title": "Union Station"
+    }
+  ],
   "imagery": {
     "file": "ground.jpg",
     "size": 4096
@@ -47,7 +117,7 @@
       "url": "https://naip-usdaonline.hub.arcgis.com/"
     },
     {
-      "text": "Buildings, woods and hedges © OpenStreetMap contributors.",
+      "text": "Buildings, woods, hedges and golf courses © OpenStreetMap contributors.",
       "licence": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/copyright"
     }
